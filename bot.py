@@ -192,6 +192,16 @@ def get_user_count():
     conn.close()
     return count
 
+def get_group_count():
+    # گروه‌ها در جدول users با آیدی منفی (یا نام‌کاربری خالی و آیدی منفی) ذخیره می‌شوند
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        n = conn.execute('SELECT COUNT(*) FROM users WHERE user_id < 0').fetchone()[0]
+        conn.close()
+        return n
+    except Exception:
+        return 0
+
 def save_message(user_id, first_name, username, text):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
@@ -223,7 +233,7 @@ def get_last_messages(limit=5):
 
 init_db()
 
-# ----- زبان کاربر -----
+# ----- زبان کاربر (یا گروه: کلید = آیدی چت) -----
 DEFAULT_LANG = "fa"
 _lang_cache = {}
 
@@ -415,6 +425,7 @@ STR = {
             "🤫 ارسال پیام به سازنده: نظر یا مشکل خود را بنویسید؛ پاسخ را همین‌جا می‌گیرید.\n\n"
             "🤖 گفتگوی هوشمند: درباره NA و بهبودی سوال بپرسید، با متن یا ویس (با ویس، جواب صوتی هم می‌گیرید).\n\n"
             "🌐 زبان: تغییر بین فارسی و English.\n\n"
+            "👥 گروه‌ها: ربات را می‌توانید به گروه اضافه کنید؛ در گروه دستورهای /online، /jft و /meetings نام‌شهر کار می‌کنند.\n\n"
             "📢 اطلاعیه‌ها: گاهی ممکن است مدیر ربات خبر یا اطلاعیه مهمی برای همه کاربران بفرستد.\n\n"
             "برای بازگشت به منو در هر بخش، /start را بزنید."
         ),
@@ -524,6 +535,29 @@ STR = {
         "clean_notify_on": "🔔 پیام تبریک: روشن",
         "clean_notify_off": "🔕 پیام تبریک: خاموش",
         "milestone": "🎉 تبریک! امروز {what} پاکی شماست.\n\nهر روز پاکی یک پیروزی است. 🌱🙏",
+        # --- گروه ---
+        "group_welcome": (
+            "🌐 ربات خدمات NA\n\n"
+            "جلسات آنلاین، پیام امید امروز و جستجوی جلسات حضوری.\n\n"
+            "دستورها:\n"
+            "/online — جلسات آنلاین\n"
+            "/jft — پیام امید امروز\n"
+            "/meetings نام‌شهر — جلسات حضوری\n"
+            "/menu — منو\n"
+            "/lang fa یا /lang en — زبان گروه"
+        ),
+        "group_help": (
+            "📖 راهنمای ربات در گروه\n\n"
+            "/online — جلسات آنلاین\n"
+            "/jft — پیام امید امروز\n"
+            "/meetings شیراز — جلسات حضوری یک شهر\n"
+            "/menu — نمایش منو\n"
+            "/lang fa یا /lang en — تغییر زبان گروه\n\n"
+            "🔒 روزشمار پاکی، گفتگوی هوشمند و پیام به سازنده را در چت خصوصی با ربات استفاده کنید."
+        ),
+        "meetings_example": "مثال: /meetings شیراز",
+        "lang_usage": "/lang fa  یا  /lang en",
+        "lang_done": "✅ زبان تغییر کرد.",
     },
     "en": {
         "lang_prompt": "🌐 Select Language\nانتخاب زبان",
@@ -564,6 +598,7 @@ STR = {
             "🤫 Message the developer: send feedback or report a problem; you'll get the reply here.\n\n"
             "🤖 Smart assistant: ask about NA and recovery by text or voice (voice gets a voice reply).\n\n"
             "🌐 Language: switch between فارسی and English.\n\n"
+            "👥 Groups: you can add the bot to a group; there /online, /jft and /meetings city work.\n\n"
             "📢 Announcements: the bot admin may occasionally send an important notice to all users.\n\n"
             "Send /start at any time to return to the menu."
         ),
@@ -673,6 +708,29 @@ STR = {
         "clean_notify_on": "🔔 Congratulations: on",
         "clean_notify_off": "🔕 Congratulations: off",
         "milestone": "🎉 Congratulations! Today is {what} of your clean time.\n\nEvery clean day is a victory. 🌱🙏",
+        # --- group ---
+        "group_welcome": (
+            "🌐 NA services bot\n\n"
+            "Online meetings, today's message of hope, and in-person meeting search.\n\n"
+            "Commands:\n"
+            "/online — online meetings\n"
+            "/jft — today's message of hope\n"
+            "/meetings city — in-person meetings\n"
+            "/menu — menu\n"
+            "/lang fa or /lang en — group language"
+        ),
+        "group_help": (
+            "📖 Bot guide for groups\n\n"
+            "/online — online meetings\n"
+            "/jft — today's message of hope\n"
+            "/meetings Paris — in-person meetings in a city\n"
+            "/menu — show the menu\n"
+            "/lang fa or /lang en — change group language\n\n"
+            "🔒 Use the clean time counter, smart assistant and developer messages in a private chat with the bot."
+        ),
+        "meetings_example": "Example: /meetings Paris",
+        "lang_usage": "/lang fa  or  /lang en",
+        "lang_done": "✅ Language changed.",
     },
 }
 
@@ -743,6 +801,20 @@ def main_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
     kb.adjust(1)
     return kb
 
+def group_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
+    """منوی گروه: فقط بخش‌های عمومی (بدون بخش‌های شخصی مثل روزشمار، هوش مصنوعی، پیام به سازنده)."""
+    kb = InlineKeyboardBuilder()
+    kb.button(text=T(lang, "btn_online"), callback_data="menu_online")
+    kb.button(text=T(lang, "btn_jft"), callback_data="menu_jft")
+    kb.button(text=T(lang, "btn_iran_council"), url="https://nairan.org/fa")
+    kb.button(text=T(lang, "btn_apf"), url="https://fa.apfna.org/farsi-home")
+    kb.button(text=T(lang, "btn_edm"), url="https://edmna.org/")
+    kb.button(text=T(lang, "btn_email"), callback_data="menu_email")
+    kb.button(text=T(lang, "btn_wso_iran"), url="mailto:info@wsoiran.org")
+    kb.button(text=T(lang, "btn_help"), callback_data="menu_help")
+    kb.adjust(1)
+    return kb
+
 def email_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
     kb = InlineKeyboardBuilder()
     kb.button(text=T(lang, "em_general"), url="mailto:fsmail@na.org")
@@ -760,8 +832,41 @@ def email_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
     kb.adjust(2, 2, 2, 2, 2, 1, 1)
     return kb
 
-def main_markup(lang: str = DEFAULT_LANG):
+def main_markup(lang: str = DEFAULT_LANG, group: bool = False):
+    if group:
+        return group_inline_keyboard(lang).as_markup()
     return main_inline_keyboard(lang).as_markup()
+
+# =========================================================
+# توابع کمکی گروه / چت خصوصی
+#   در گروه، زبان و منو بر اساس «آیدی گروه» است، نه آیدی کاربر.
+# =========================================================
+def is_group_chat(msg) -> bool:
+    chat = getattr(msg, "chat", None)
+    return getattr(chat, "type", "private") in ("group", "supergroup", "channel")
+
+def lang_key(msg, user=None):
+    """کلید زبان: آیدی گروه در گروه، آیدی کاربر در چت خصوصی."""
+    if is_group_chat(msg):
+        return msg.chat.id
+    u = user or getattr(msg, "from_user", None)
+    return u.id if u else None
+
+def chat_lang(msg) -> str:
+    key = lang_key(msg)
+    return get_lang(key) if key is not None else DEFAULT_LANG
+
+def cb_lang(callback: CallbackQuery) -> str:
+    """زبان برای callback: در گروه زبان گروه، در خصوصی زبان کاربر."""
+    if callback.message is not None and is_group_chat(callback.message):
+        return get_lang(callback.message.chat.id)
+    return get_lang(callback.from_user.id)
+
+def cb_is_group(callback: CallbackQuery) -> bool:
+    return callback.message is not None and is_group_chat(callback.message)
+
+def menu_for(msg, lang: str):
+    return main_markup(lang, group=is_group_chat(msg))
 
 # =========================================================
 # وضعیت‌های موقت کاربر
@@ -777,6 +882,17 @@ async def start_handler(message: Message):
     user = message.from_user
     if not user:
         return
+
+    # ---- گروه: ثبت گروه + نمایش منوی گروه (بدون انتخاب زبان شخصی) ----
+    if is_group_chat(message):
+        glang = get_lang(message.chat.id)
+        try:
+            add_user(message.chat.id, getattr(message.chat, "title", None) or "group", None)
+            await message.answer(T(glang, "group_welcome"), reply_markup=main_markup(glang, group=True))
+        except Exception:
+            traceback.print_exc()
+        return
+
     lang = get_lang(user.id)
     try:
         add_user(user.id, user.first_name, user.username)
@@ -817,6 +933,40 @@ async def lang_menu_handler(callback: CallbackQuery):
     except Exception:
         await callback.message.answer(STR["fa"]["lang_prompt"], reply_markup=lang_markup())
 
+# ----- دستورهای عمومی (هم در گروه و هم در چت خصوصی) -----
+@dp.message(Command("menu"))
+async def menu_cmd_handler(message: Message):
+    if not message.from_user:
+        return
+    lang = chat_lang(message)
+    text = T(lang, "group_welcome") if is_group_chat(message) else T(lang, "welcome")
+    await message.answer(text, reply_markup=menu_for(message, lang))
+
+@dp.message(Command("lang"))
+async def lang_cmd_handler(message: Message):
+    if not message.from_user:
+        return
+    cur = chat_lang(message)
+    parts = (message.text or "").split()
+    if len(parts) < 2 or parts[1].lower() not in ("fa", "en"):
+        await message.answer(T(cur, "lang_usage"))
+        return
+    new = parts[1].lower()
+    set_lang(lang_key(message), new)
+    await message.answer(T(new, "lang_done"))
+
+@dp.message(Command("meetings"))
+async def meetings_cmd_handler(message: Message):
+    if not message.from_user:
+        return
+    lang = chat_lang(message)
+    parts = (message.text or "").split(maxsplit=1)
+    if len(parts) < 2 or not parts[1].strip():
+        await message.answer(T(lang, "meetings_example"))
+        return
+    track("inperson")
+    await inperson_by_text(message, lang, parts[1])
+
 FEATURE_LABELS = {
     "online": "💻 جلسات آنلاین",
     "inperson": "🔍 جلسات حضوری",
@@ -833,11 +983,14 @@ async def stats_handler(message: Message):
     user = message.from_user
     if user and str(user.id) == str(ADMIN_ID):
         count = get_user_count()
+        groups = get_group_count()
         msg_count = get_message_count()
         usage = get_usage()
         lines = [
             "📊 آمار ربات:\n",
-            f"👥 تعداد کل اعضای ربات: {count} نفر",
+            f"👥 تعداد کل (کاربران + گروه‌ها): {count}",
+            f"🧑 کاربران: {count - groups} نفر",
+            f"👪 گروه‌ها: {groups}",
             f"📩 تعداد پیام‌های دریافتی: {msg_count}",
             f"💾 تاریخ‌های پاکی ذخیره‌شده: {get_saved_count()}",
             "\n📈 استفاده از بخش‌ها (امروز / کل):",
@@ -1037,23 +1190,33 @@ def jft_markup(lang: str = DEFAULT_LANG):
     kb.adjust(1)
     return kb.as_markup()
 
-@dp.callback_query(F.data == "menu_jft")
-async def jft_handler(callback: CallbackQuery):
-    lang = get_lang(callback.from_user.id)
+async def send_jft(msg, lang: str):
+    """پیام امید امروز را در همان چت (خصوصی یا گروه) می‌فرستد."""
     track("jft")
-    await callback.answer()
     try:
         text, translated = await fetch_jft_localized(lang)
         title = T(lang, "jft_title")
         if lang == "en":
             title = title.rstrip("\n") + (" (automatic translation)" if translated else " (Persian original)") + "\n\n"
-        await callback.message.answer(title + text, reply_markup=jft_markup(lang))
+        await msg.answer(title + text, reply_markup=jft_markup(lang))
     except Exception as e:
         log(f"JFT error: {e!r}")
         traceback.print_exc()
         # گزارش علت خطا برای ادمین
         await report_admin(f"🛠 خطای پیام امید امروز:\n{type(e).__name__}: {e}")
-        await callback.message.answer(T(lang, "jft_fail"), reply_markup=jft_markup(lang))
+        await msg.answer(T(lang, "jft_fail"), reply_markup=jft_markup(lang))
+
+@dp.callback_query(F.data == "menu_jft")
+async def jft_handler(callback: CallbackQuery):
+    lang = cb_lang(callback)
+    await callback.answer()
+    await send_jft(callback.message, lang)
+
+@dp.message(Command("jft"))
+async def jft_cmd_handler(message: Message):
+    if not message.from_user:
+        return
+    await send_jft(message, chat_lang(message))
 
 @dp.message(Command("testjft"))
 async def test_jft_handler(message: Message):
@@ -1611,11 +1774,9 @@ async def fetch_online() -> str:
     _online_cache["time"] = now
     return text
 
-@dp.callback_query(F.data == "menu_online")
-async def online_handler(callback: CallbackQuery):
-    lang = get_lang(callback.from_user.id)
+async def send_online(msg, lang: str):
+    """لیست جلسات آنلاین را در همان چت (خصوصی یا گروه) می‌فرستد."""
     track("online")
-    await callback.answer()
     try:
         text = await fetch_online()
         truncated = len(text) > ONLINE_MAX_CHARS
@@ -1629,16 +1790,28 @@ async def online_handler(callback: CallbackQuery):
                 kb.button(text=T(lang, "view_full_list"), url=ONLINE_URL)
                 kb.button(text=T(lang, "back"), callback_data="back_to_main")
                 kb.adjust(1)
-                await callback.message.answer(chunk, reply_markup=kb.as_markup())
+                await msg.answer(chunk, reply_markup=kb.as_markup())
             elif is_last:
-                await callback.message.answer(chunk, reply_markup=jft_markup(lang))
+                await msg.answer(chunk, reply_markup=jft_markup(lang))
             else:
-                await callback.message.answer(chunk)
+                await msg.answer(chunk)
     except Exception as e:
         log(f"Online meetings error: {e!r}")
         traceback.print_exc()
         await report_admin(f"🛠 خطای جلسات آنلاین:\n{type(e).__name__}: {e}")
-        await callback.message.answer(T(lang, "online_fail"), reply_markup=jft_markup(lang))
+        await msg.answer(T(lang, "online_fail"), reply_markup=jft_markup(lang))
+
+@dp.callback_query(F.data == "menu_online")
+async def online_handler(callback: CallbackQuery):
+    lang = cb_lang(callback)
+    await callback.answer()
+    await send_online(callback.message, lang)
+
+@dp.message(Command("online"))
+async def online_cmd_handler(message: Message):
+    if not message.from_user:
+        return
+    await send_online(message, chat_lang(message))
 
 @dp.message(Command("testonline"))
 async def test_online_handler(message: Message):
@@ -1656,17 +1829,20 @@ async def test_online_handler(message: Message):
 # ----- هندلرهای دکمه‌های شیشه‌ای -----
 @dp.callback_query(F.data == "back_to_main")
 async def back_to_main_handler(callback: CallbackQuery):
-    lang = get_lang(callback.from_user.id)
+    grp = cb_is_group(callback)
+    lang = cb_lang(callback)
     user_states.pop(callback.from_user.id, None)
+    text = T(lang, "group_welcome") if grp else T(lang, "welcome")
+    markup = main_markup(lang, group=grp)
     try:
-        await callback.message.edit_text(T(lang, "welcome"), reply_markup=main_markup(lang))
+        await callback.message.edit_text(text, reply_markup=markup)
     except Exception:
-        await callback.message.answer(T(lang, "welcome"), reply_markup=main_markup(lang))
+        await callback.message.answer(text, reply_markup=markup)
     await callback.answer()
 
 @dp.callback_query(F.data == "menu_email")
 async def email_menu_handler(callback: CallbackQuery):
-    lang = get_lang(callback.from_user.id)
+    lang = cb_lang(callback)
     track("email")
     try:
         await callback.message.edit_text(T(lang, "email_text"), reply_markup=email_inline_keyboard(lang).as_markup())
@@ -1676,6 +1852,9 @@ async def email_menu_handler(callback: CallbackQuery):
 
 @dp.callback_query(F.data == "menu_admin_msg")
 async def admin_msg_menu_handler(callback: CallbackQuery):
+    if cb_is_group(callback):   # بخش شخصی: فقط چت خصوصی
+        await callback.answer()
+        return
     lang = get_lang(callback.from_user.id)
     track("admin_msg")
     user_states[callback.from_user.id] = "waiting_for_admin_msg"
@@ -1684,6 +1863,9 @@ async def admin_msg_menu_handler(callback: CallbackQuery):
 
 @dp.callback_query(F.data == "menu_ai")
 async def ai_menu_handler(callback: CallbackQuery):
+    if cb_is_group(callback):   # بخش شخصی: فقط چت خصوصی
+        await callback.answer()
+        return
     user_id = callback.from_user.id
     track("ai")
     lang = get_lang(user_id)
@@ -1694,17 +1876,19 @@ async def ai_menu_handler(callback: CallbackQuery):
 
 @dp.callback_query(F.data == "menu_help")
 async def help_menu_handler(callback: CallbackQuery):
-    lang = get_lang(callback.from_user.id)
+    grp = cb_is_group(callback)
+    lang = cb_lang(callback)
     track("help")
     user_states.pop(callback.from_user.id, None)
     await callback.answer()
     kb = InlineKeyboardBuilder()
     kb.button(text=T(lang, "back"), callback_data="back_to_main")
     kb.adjust(1)
+    help_text = T(lang, "group_help" if grp else "help_text")
     try:
-        await callback.message.edit_text(T(lang, "help_text"), reply_markup=kb.as_markup())
+        await callback.message.edit_text(help_text, reply_markup=kb.as_markup())
     except Exception:
-        await callback.message.answer(T(lang, "help_text"), reply_markup=kb.as_markup())
+        await callback.message.answer(help_text, reply_markup=kb.as_markup())
 
 # ----- توابع کمکی هوش مصنوعی و صوت -----
 async def report_admin(text: str):
@@ -1788,6 +1972,8 @@ async def handle_voice(message: Message):
     user = message.from_user
     if not user:
         return
+    if is_group_chat(message):   # در گروه به ویس‌ها پاسخ نمی‌دهیم (جلوگیری از اسپم)
+        return
     lang = get_lang(user.id)
     if user_states.get(user.id) != "waiting_for_ai":
         await message.answer(T(lang, "voice_need_ai"), reply_markup=main_markup(lang))
@@ -1841,6 +2027,8 @@ async def handle_voice(message: Message):
 async def handle_text_inputs(message: Message):
     user = message.from_user
     if not user:
+        return
+    if is_group_chat(message):   # در گروه به پیام‌های عادی پاسخ نمی‌دهیم (جلوگیری از اسپم)
         return
 
     user_id = user.id
@@ -2597,10 +2785,14 @@ async def inperson_by_text(message, lang: str, query: str):
 # ----- هندلرهای جلسات حضوری -----
 @dp.callback_query(F.data == "menu_inperson")
 async def inperson_menu_handler(callback: CallbackQuery):
-    lang = get_lang(callback.from_user.id)
+    lang = cb_lang(callback)
     track("inperson")
-    user_states[callback.from_user.id] = "waiting_for_location"
     await callback.answer()
+    # در گروه: راهنمای دستور /meetings (بدون حالت انتظار، تا پیام‌های دیگر اعضا گرفته نشود)
+    if cb_is_group(callback):
+        await callback.message.answer(T(lang, "meetings_example"))
+        return
+    user_states[callback.from_user.id] = "waiting_for_location"
     text = T(lang, "inperson_intro")
     try:
         from baleio.types import ReplyKeyboardMarkup, KeyboardButton
@@ -2616,6 +2808,8 @@ async def inperson_menu_handler(callback: CallbackQuery):
 async def handle_location(message: Message):
     user = message.from_user
     if not user:
+        return
+    if is_group_chat(message):   # در گروه به لوکیشن‌ها پاسخ نمی‌دهیم
         return
     lang = get_lang(user.id)
     if user_states.get(user.id) != "waiting_for_location":
@@ -2687,6 +2881,7 @@ async def test_local_handler(message: Message):
 # =========================================================
 # روزشمار پاکی (انتخاب سال/ماه/روز با دکمه‌های شیشه‌ای)
 #   فارسی: تقویم شمسی | English: Gregorian calendar
+#   (فقط در چت خصوصی)
 # =========================================================
 from datetime import date, datetime, timedelta, timezone
 
@@ -2881,8 +3076,10 @@ async def _clean_show(callback: CallbackQuery, text: str, markup):
 
 @dp.callback_query(F.data == "menu_clean")
 async def clean_menu_handler(callback: CallbackQuery):
-    lang = get_lang(callback.from_user.id)
     await callback.answer()
+    if cb_is_group(callback):   # بخش شخصی: فقط چت خصوصی
+        return
+    lang = get_lang(callback.from_user.id)
     track("clean")
     saved = get_clean_date(callback.from_user.id)
     if saved:
@@ -2892,8 +3089,10 @@ async def clean_menu_handler(callback: CallbackQuery):
 
 @dp.callback_query(F.data.startswith("cc_"))
 async def clean_callback_handler(callback: CallbackQuery):
-    lang = get_lang(callback.from_user.id)
     await callback.answer()
+    if cb_is_group(callback):
+        return
+    lang = get_lang(callback.from_user.id)
     try:
         p = callback.data.split("_")
         kind = p[1]
@@ -2955,9 +3154,11 @@ async def _clean_show_saved(callback: CallbackQuery, lang: str, saved):
 
 @dp.callback_query(F.data.startswith("sv_"))
 async def clean_save_handler(callback: CallbackQuery):
+    await callback.answer()
+    if cb_is_group(callback):   # ذخیره تاریخ پاکی فقط در چت خصوصی
+        return
     uid = callback.from_user.id
     lang = get_lang(uid)
-    await callback.answer()
     try:
         p = callback.data.split("_")
         kind = p[1]
@@ -3045,10 +3246,10 @@ async def admin_help_handler(message: Message):
         return
     await message.answer(
         "🛠 دستورهای ادمین:\n\n"
-        "/stats — آمار اعضا، پیام‌ها و استفاده از هر بخش\n"
+        "/stats — آمار اعضا، گروه‌ها، پیام‌ها و استفاده از هر بخش\n"
         "/messages — آخرین پیام‌های کاربران\n"
         "/reply USER_ID متن — پاسخ به یک کاربر\n"
-        "/broadcast متن — پیام همگانی (قبل از ارسال پیش‌نمایش و تأیید دارد)\n"
+        "/broadcast متن — پیام همگانی به کاربران و گروه‌ها (قبل از ارسال پیش‌نمایش و تأیید دارد)\n"
         "/errors — آخرین خطاهای ثبت‌شده\n"
         "/testai /testjft /testonline /testlocal — آزمایش بخش‌ها"
     )
@@ -3064,7 +3265,7 @@ async def broadcast_handler(message: Message):
     text = parts[1].strip()
     _pending_broadcast[message.from_user.id] = text
     kb = InlineKeyboardBuilder()
-    kb.button(text=f"✅ ارسال به {get_user_count()} نفر", callback_data="bc_yes")
+    kb.button(text=f"✅ ارسال به {get_user_count()} مخاطب (کاربر + گروه)", callback_data="bc_yes")
     kb.button(text="❌ لغو", callback_data="bc_no")
     kb.adjust(1)
     await message.answer("📢 پیش‌نمایش اطلاعیه:\n\n" + text + "\n\nآیا ارسال شود؟", reply_markup=kb.as_markup())
