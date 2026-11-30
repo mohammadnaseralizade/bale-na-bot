@@ -558,6 +558,13 @@ STR = {
             "🔒 روزشمار پاکی، گفتگوی هوشمند و پیام به سازنده را در چت خصوصی با ربات استفاده کنید."
         ),
         "meetings_example": "مثال: /meetings شیراز",
+        "inperson_intro_group": (
+            "🏢 جستجوی جلسات حضوری\n\n"
+            "📍 لوکیشن خود را از منوی پیوست 📎 («موقعیت مکانی») بفرستید\n"
+            "یا ✍️ نام شهر را بنویسید (مثلاً: شیراز).\n\n"
+            "پیام بعدی شما در همین گروه برای جستجو استفاده می‌شود (تا ۳ دقیقه).\n"
+            "راه دیگر: /meetings نام‌شهر"
+        ),
         "lang_usage": "/lang fa  یا  /lang en",
         "lang_done": "✅ زبان تغییر کرد.",
     },
@@ -731,6 +738,13 @@ STR = {
             "🔒 Use the clean time counter, smart assistant and developer messages in a private chat with the bot."
         ),
         "meetings_example": "Example: /meetings Paris",
+        "inperson_intro_group": (
+            "🏢 Find in-person meetings\n\n"
+            "📍 Send your location from the attachment menu 📎 (“Location”)\n"
+            "or ✍️ type your city name (e.g. Paris).\n\n"
+            "Your next message in this group will be used for the search (for 3 minutes).\n"
+            "Alternative: /meetings city"
+        ),
         "lang_usage": "/lang fa  or  /lang en",
         "lang_done": "✅ Language changed.",
     },
@@ -893,6 +907,16 @@ def menu_for(msg, lang: str):
 # =========================================================
 user_states = {}
 ai_chat_history = {}
+_group_wait = {}          # (chat_id, user_id) -> زمان شروع انتظار لوکیشن/نام شهر در گروه
+GROUP_WAIT_SECONDS = int(os.getenv("GROUP_WAIT_SECONDS", "180"))
+
+def group_waiting(message) -> bool:
+    key = (message.chat.id, message.from_user.id)
+    t = _group_wait.get(key)
+    if t and time.time() - t < GROUP_WAIT_SECONDS:
+        return True
+    _group_wait.pop(key, None)
+    return False
 
 # =========================================================
 # هندلرها
@@ -2084,7 +2108,11 @@ async def handle_text_inputs(message: Message):
     user = message.from_user
     if not user:
         return
-    if is_group_chat(message):   # در گروه به پیام‌های عادی پاسخ نمی‌دهیم (جلوگیری از اسپم)
+    if is_group_chat(message):
+        # در گروه فقط وقتی همین کاربر دکمه «جلسات حضوری» را زده، پیامش (نام شهر) جستجو می‌شود
+        if group_waiting(message):
+            _group_wait.pop((message.chat.id, user.id), None)
+            await inperson_by_text(message, chat_lang(message), message.text)
         return
 
     user_id = user.id
@@ -2846,7 +2874,8 @@ async def inperson_menu_handler(callback: CallbackQuery):
     await callback.answer()
     # در گروه: راهنمای دستور /meetings (بدون حالت انتظار، تا پیام‌های دیگر اعضا گرفته نشود)
     if cb_is_group(callback):
-        await callback.message.answer(T(lang, "meetings_example"))
+        _group_wait[(callback.message.chat.id, callback.from_user.id)] = time.time()
+        await callback.message.answer(T(lang, "inperson_intro_group"))
         return
     user_states[callback.from_user.id] = "waiting_for_location"
     text = T(lang, "inperson_intro")
@@ -2865,7 +2894,24 @@ async def handle_location(message: Message):
     user = message.from_user
     if not user:
         return
-    if is_group_chat(message):   # در گروه به لوکیشن‌ها پاسخ نمی‌دهیم
+    if is_group_chat(message):
+        # در گروه فقط اگر همین کاربر دکمه «جلسات حضوری» را زده باشد
+        if not group_waiting(message):
+            return
+        _group_wait.pop((message.chat.id, user.id), None)
+        glang = chat_lang(message)
+        loc = message.location
+        tmp = await message.answer(T(glang, "searching_near"))
+        try:
+            await send_nearby(message, glang, float(loc.latitude), float(loc.longitude))
+        except Exception as e:
+            log(f"Group location search error: {e!r}")
+            await message.answer(T(glang, "inperson_fail"))
+        finally:
+            try:
+                await tmp.delete()
+            except Exception:
+                pass
         return
     lang = get_lang(user.id)
     if user_states.get(user.id) != "waiting_for_location":
