@@ -62,6 +62,8 @@ if not TOKEN:
     log("❌ خطا: متغیر محیطی BOT_TOKEN تنظیم نشده است.")
     sys.exit(1)
 
+BOT_USERNAME = (os.getenv("BOT_USERNAME", "") or "").lstrip("@")   # اختیاری؛ اگر خالی باشد هنگام اجرا از get_me پر می‌شود
+
 dp = Dispatcher()
 bot = Bot(token=TOKEN)
 
@@ -801,17 +803,35 @@ def main_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
     kb.adjust(1)
     return kb
 
+def private_chat_url():
+    return f"https://ble.ir/{BOT_USERNAME}" if BOT_USERNAME else None
+
 def group_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
-    """منوی گروه: فقط بخش‌های عمومی (بدون بخش‌های شخصی مثل روزشمار، هوش مصنوعی، پیام به سازنده)."""
+    """منوی گروه: همه دکمه‌ها نمایش داده می‌شوند.
+    بخش‌های شخصی (روزشمار پاکی، هوش مصنوعی، پیام به سازنده) چت خصوصی با ربات را باز می‌کنند
+    تا اطلاعات شخصی جلوی اعضای گروه نیاید."""
     kb = InlineKeyboardBuilder()
+    priv = private_chat_url()
     kb.button(text=T(lang, "btn_online"), callback_data="menu_online")
+    kb.button(text=T(lang, "btn_inperson"), callback_data="menu_inperson")
+    if priv:
+        kb.button(text=T(lang, "btn_clean"), url=priv)
+    else:
+        kb.button(text=T(lang, "btn_clean"), callback_data="menu_private_info")
     kb.button(text=T(lang, "btn_jft"), callback_data="menu_jft")
     kb.button(text=T(lang, "btn_iran_council"), url="https://nairan.org/fa")
     kb.button(text=T(lang, "btn_apf"), url="https://fa.apfna.org/farsi-home")
     kb.button(text=T(lang, "btn_edm"), url="https://edmna.org/")
     kb.button(text=T(lang, "btn_email"), callback_data="menu_email")
     kb.button(text=T(lang, "btn_wso_iran"), url="mailto:info@wsoiran.org")
+    if priv:
+        kb.button(text=T(lang, "btn_admin_msg"), url=priv)
+        kb.button(text=T(lang, "btn_ai"), url=priv)
+    else:
+        kb.button(text=T(lang, "btn_admin_msg"), callback_data="menu_private_info")
+        kb.button(text=T(lang, "btn_ai"), callback_data="menu_private_info")
     kb.button(text=T(lang, "btn_help"), callback_data="menu_help")
+    kb.button(text=T(lang, "btn_lang"), callback_data="menu_group_lang")
     kb.adjust(1)
     return kb
 
@@ -924,6 +944,42 @@ async def lang_choice_handler(callback: CallbackQuery):
         await callback.message.edit_text(T(lang, "welcome"), reply_markup=main_markup(lang))
     except Exception:
         await callback.message.answer(T(lang, "welcome"), reply_markup=main_markup(lang))
+
+@dp.callback_query(F.data == "menu_private_info")
+async def private_info_handler(callback: CallbackQuery):
+    lang = cb_lang(callback)
+    await callback.answer()
+    txt = ("🔒 این بخش شخصی است؛ لطفاً ربات را در چت خصوصی باز کنید و /start بزنید."
+           if lang == "fa" else
+           "🔒 This section is personal; please open the bot in a private chat and send /start.")
+    await callback.message.answer(txt)
+
+@dp.callback_query(F.data == "menu_group_lang")
+async def group_lang_menu_handler(callback: CallbackQuery):
+    await callback.answer()
+    kb = InlineKeyboardBuilder()
+    kb.button(text="English", callback_data="glang_en")
+    kb.button(text="فارسی", callback_data="glang_fa")
+    kb.adjust(2)
+    try:
+        await callback.message.edit_text(STR["fa"]["lang_prompt"], reply_markup=kb.as_markup())
+    except Exception:
+        await callback.message.answer(STR["fa"]["lang_prompt"], reply_markup=kb.as_markup())
+
+@dp.callback_query(F.data.in_({"glang_en", "glang_fa"}))
+async def group_lang_choice_handler(callback: CallbackQuery):
+    lang = "en" if callback.data == "glang_en" else "fa"
+    if cb_is_group(callback):
+        set_lang(callback.message.chat.id, lang)
+    else:
+        set_lang(callback.from_user.id, lang)
+    await callback.answer()
+    grp = cb_is_group(callback)
+    text = T(lang, "group_welcome") if grp else T(lang, "welcome")
+    try:
+        await callback.message.edit_text(text, reply_markup=main_markup(lang, group=grp))
+    except Exception:
+        await callback.message.answer(text, reply_markup=main_markup(lang, group=grp))
 
 @dp.callback_query(F.data == "menu_lang")
 async def lang_menu_handler(callback: CallbackQuery):
@@ -3349,6 +3405,14 @@ async def test_ai_handler(message: Message):
 # اجرا
 # =========================================================
 async def main():
+    global BOT_USERNAME
+    if not BOT_USERNAME:
+        try:
+            me = await bot.get_me()
+            BOT_USERNAME = (getattr(me, "username", "") or "").lstrip("@")
+        except Exception as e:
+            log(f"get_me error: {e!r}")
+    log(f"ℹ️ BOT_USERNAME={BOT_USERNAME or '(خالی)'}")
     log("✅ ربات بله با موفقیت اجرا شد.")
     bg = asyncio.create_task(milestone_loop())
     _bg_tasks.add(bg)
