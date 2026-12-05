@@ -43,7 +43,7 @@ AI_FAIL_COOLDOWN = int(os.getenv("AI_FAIL_COOLDOWN", "120"))       # سرویس 
 JFT_URL = os.getenv("JFT_URL", "https://jft.nairan1.org/")
 JFT_SELECTOR = os.getenv("JFT_SELECTOR", "")   # اختیاری: سلکتور CSS بخش متن در سایت
 JFT_CACHE_SECONDS = int(os.getenv("JFT_CACHE_SECONDS", "1800"))
-ONLINE_URL = os.getenv("ONLINE_URL", "https://nairan1.org/onlinemeeting/")
+ONLINE_URL = os.getenv("ONLINE_URL", "https://nafarsionline.com/%d8%a2%d8%af%d8%b1%d8%b3-%d8%ac%d9%84%d8%b3%d8%a7%d8%aa/")
 ONLINE_SELECTOR = os.getenv("ONLINE_SELECTOR", "")   # اختیاری: سلکتور CSS بخش لیست جلسات
 ONLINE_CACHE_SECONDS = int(os.getenv("ONLINE_CACHE_SECONDS", "600"))
 ONLINE_MAX_CHARS = int(os.getenv("ONLINE_MAX_CHARS", "8000"))
@@ -1364,6 +1364,7 @@ def extract_online(html: str) -> str:
     return _clean_text(text)
 
 FIELD_ICONS = (
+    ("فرمت", "📋"), ("نوع", "📋"),
     ("تلفن", "📞"), ("جنسیت", "👥"), ("ویژگی", "✨"), ("منطقه", "🏙"),
     ("تاریخ", "📅"), ("شهر", "📍"), ("آدرس", "🏠"), ("بستر", "💻"),
     ("رمز", "🔑"), ("ایمیل", "✉️"), ("لینک", "🔗"), ("روز", "🗓"), ("ساعت", "🕘"),
@@ -1612,7 +1613,7 @@ def parse_meeting_page(html: str, url: str):
 ONLINE_SHOW_FULL_LIST_BUTTON = os.getenv("ONLINE_SHOW_FULL_LIST_BUTTON", "0") == "1"   # دکمه لینک سایت (پیش‌فرض خاموش)
 
 def _build_meeting_item(lines, zoom, title=None):
-    """از خط‌های متن یک جلسه، متن آماده نمایش می‌سازد. فقط نام، فیلدها و لینک Zoom."""
+    """از خط‌های متن یک جلسه، متن آماده نمایش می‌سازد. نام، فیلدها (فرمت، روز، ساعت و...) و لینک Zoom."""
     def parse_label(line: str):
         m = LABEL_RE.match(line)
         if not m or m.group(2).startswith("//"):
@@ -1724,8 +1725,17 @@ async def debug_online_handler(message: Message):
     except Exception as e:
         await message.answer(f"❌ خطا: {type(e).__name__}: {e}"[:3500])
 
+def _guess_label(val: str) -> str:
+    """برای سلول بدون عنوان ستون: از روی محتوا حدس می‌زند روز است یا ساعت."""
+    n = _norm_fa(val)
+    if any(_norm_fa(d) in n for d in DAY_WORDS):
+        return "روز"
+    if TIME_RE.search(n):
+        return "ساعت"
+    return ""
+
 def extract_table_meetings(html: str):
-    """جدول جلسات را می‌خواند: هر ردیف = نام گروه + روز + ساعت + لینک Zoom (بدون هیچ متن اضافه)."""
+    """جدول جلسات را می‌خواند: هر ردیف = نام جلسه + همه ستون‌ها (فرمت، روزهای برگزاری، ساعت و ...) + لینک Zoom."""
     import html as _html
     from bs4 import BeautifulSoup
     soup = BeautifulSoup(html, "html.parser")
@@ -1738,51 +1748,72 @@ def extract_table_meetings(html: str):
         def cells_of(tr):
             return [re.sub(r"\s+", " ", c.get_text(" ", strip=True)).strip() for c in tr.find_all(["th", "td"])]
 
-        # ستون‌ها را از ردیف عنوان تشخیص می‌دهیم؛ اگر نبود، ترتیب پیش‌فرض: نام، روز، ساعت
-        name_i, day_i, time_i = 0, 1, 2
+        # عنوان ستون‌ها از ردیف اول (اگر لینک Zoom ندارد)
+        headers = []
         first = cells_of(rows[0])
         if first and not ZOOM_URL_RE.search(_html.unescape(str(rows[0]))):
-            for idx, c in enumerate(first):
-                n = _norm_fa(c)
-                if "نام" in n or "گروه" in n:
-                    name_i = idx
-                    break
-            for idx, c in enumerate(first):
-                n = _norm_fa(c)
-                if "روز" in n:
-                    day_i = idx
-                    break
-            else:
-                day_i = None
-            for idx, c in enumerate(first):
-                if "ساعت" in _norm_fa(c):
-                    time_i = idx
-                    break
-            else:
-                time_i = None
-            if time_i is not None and time_i == day_i:
-                time_i = None
+            headers = first
+
+        # ستون نام جلسه؛ پیش‌فرض: ستون اول
+        name_i = 0
+        for idx, c in enumerate(headers):
+            n = _norm_fa(c)
+            if "نام" in n or "گروه" in n or "جلسه" in n:
+                name_i = idx
+                break
 
         for tr in rows:
             m = ZOOM_URL_RE.search(_html.unescape(str(tr)))
             if not m:
                 continue
             zoom = m.group(0).strip().rstrip(".,;)،")
+            cell_els = tr.find_all(["th", "td"])
             cells = cells_of(tr)
-
-            def get(i):
-                return cells[i] if i is not None and 0 <= i < len(cells) else ""
-
-            name, day, tm = get(name_i), get(day_i), get(time_i)
-            if not name:
+            if name_i >= len(cells) or not cells[name_i]:
                 continue
-            when = " | ".join(x for x in (day, tm) if x)
+            name = cells[name_i]
+
             item = f"🔹 {name}"
-            if when:
-                item += f"\n🗓 {when}"
-            item += f"\n🔗 {zoom}"
+            for idx, val in enumerate(cells):
+                if idx == name_i:
+                    continue
+                # سلول لینک Zoom را رد می‌کنیم (لینک را جداگانه می‌گذاریم)
+                if ZOOM_URL_RE.search(_html.unescape(str(cell_els[idx]))):
+                    continue
+                if _norm_fa(val).strip() in EMPTY_VALUES or val.lower().startswith("http"):
+                    continue
+                label = headers[idx] if idx < len(headers) else ""
+                if "لینک" in label:
+                    continue
+                if not label:
+                    label = _guess_label(val)
+                if label:
+                    item += f"\n{_field_icon(label)} {label} : {val}"
+                else:
+                    item += f"\n▫️ {val}"
+            item += f"\n🔗 لینک : {zoom}"
             results.append((item, zoom, name))
     return results
+
+async def fetch_page_html(client, url: str) -> str:
+    """HTML صفحه؛ اگر فقط پوسته جاوااسکریپتی برگشت، محتوا را از API وردپرس می‌گیرد."""
+    r = await client.get(url)
+    r.raise_for_status()
+    html_text = r.text
+    if "cf-boot" in html_text and len(html_text) < 6000:
+        try:
+            p = urlparse(url)
+            slug = unquote(p.path.strip("/").split("/")[-1])
+            for kind in ("pages", "posts"):
+                rr = await client.get(f"{p.scheme}://{p.netloc}/wp-json/wp/v2/{kind}", params={"slug": slug})
+                data = rr.json()
+                if isinstance(data, list) and data:
+                    rendered = (data[0].get("content") or {}).get("rendered", "")
+                    if rendered:
+                        return "<html><body>" + rendered + "</body></html>"
+        except Exception as e:
+            log(f"wp-json fallback error: {e!r}")
+    return html_text
 
 async def fetch_online() -> str:
     now = time.time()
@@ -1791,10 +1822,8 @@ async def fetch_online() -> str:
     import httpx
     links, fetched, no_zoom = [], 0, 0
     async with httpx.AsyncClient(timeout=20, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0"}) as client:
-        resp = await client.get(ONLINE_URL)
-        resp.raise_for_status()
-        html_text = resp.text
-        status = resp.status_code
+        html_text = await fetch_page_html(client, ONLINE_URL)
+        status = 200
 
         # حالت ۱: لینک Zoom در خود صفحه لیست است (لینک، متن یا ویژگی تگ)
         _online_debug["excluded"] = []
