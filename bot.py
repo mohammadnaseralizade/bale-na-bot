@@ -2202,16 +2202,6 @@ async def handle_text_inputs(message: Message):
 # ----- عیب‌یابی صفحه جلسات حضوری (ویژه ادمین) -----
 INPERSON_URL = os.getenv("INPERSON_URL", "https://nairan.org/fa/meetings")
 
-# --- منابع جلسات حضوری ایران: همه همزمان جستجو و ادغام می‌شوند ---
-# برای تغییر/افزودن سایت، متغیر محیطی INPERSON_SOURCES را (با ویرگول جدا کنید) تنظیم کنید.
-INPERSON_SOURCES = [u.strip() for u in os.getenv("INPERSON_SOURCES", ",".join([
-    "https://nairan.org/fa/meetings",
-    "https://meeting.nairan1.org",
-    "https://meetings.nairan2.org/",
-    "https://nairan3.org/meeting/",
-    "https://alborzprovincena.org/meetings/",
-])).split(",") if u.strip()]
-
 @dp.message(Command("debugmeetings"))
 async def debug_meetings_handler(message: Message):
     if not message.from_user or str(message.from_user.id) != str(ADMIN_ID):
@@ -2336,7 +2326,7 @@ async def debug_meetings2_handler(message: Message):
 
 # =========================================================
 # جلسات حضوری
-#   - داخل ایران: از چند سایت همزمان (شورای فرامنطقه ایران و ...) با لینک مسیریاب نشان
+#   - داخل ایران: از سایت شورای فرامنطقه ایران (لینک مسیریاب نشان)
 #   - سایر کشورها: ۱) پایگاه داده جهانی جلسات NA (BMLT Aggregator) با لینک Google Maps
 #                  ۲) اگر چیزی پیدا نشد: سایت محلی NA همان منطقه (جستجو + استخراج با هوش مصنوعی)
 # =========================================================
@@ -2397,7 +2387,7 @@ _KNOWN_FIELDS = {
     "address": "📍", "addr": "📍", "full_address": "📍", "phone": "📞", "tel": "📞", "mobile": "📞",
     "feature": "✨", "features": "✨", "property": "✨", "properties": "✨",
 }
-_SKIP_KEYS = {"id", "lat", "lng", "latitude", "longitude", "name", "created_at", "updated_at", "deleted_at", "icon", "color", "_src"}
+_SKIP_KEYS = {"id", "lat", "lng", "latitude", "longitude", "name", "created_at", "updated_at", "deleted_at", "icon", "color"}
 
 def _hav_km(lat1, lon1, lat2, lon2) -> float:
     r = 6371.0
@@ -2510,67 +2500,18 @@ def _recs_from(data):
     recs = data.get("locations") if isinstance(data, dict) else data
     return [x for x in (recs or []) if isinstance(x, dict)]
 
-# ----- دریافت همزمان از چند سایت و ادغام نتایج -----
-def _endpoint_candidates(src: str, kind: str):
-    """آدرس‌های محتمل endpoint (byLocation / byRegion) برای هر سایت."""
-    p = urlparse(src)
-    origin = f"{p.scheme}://{p.netloc}"
-    base = src.split("?")[0].rstrip("/")
-    out = [f"{base}/{kind}", f"{origin}/fa/meetings/{kind}", f"{origin}/meetings/{kind}", f"{origin}/{kind}"]
-    return list(dict.fromkeys(out))
-
-async def _src_fetch(client, src: str, kind: str, params=None):
-    """یک منبع را امتحان می‌کند؛ اگر جواب نداد لیست خالی برمی‌گرداند."""
-    for url in _endpoint_candidates(src, kind):
-        try:
-            r = await client.get(url, params=params)
-            if r.status_code != 200 or "json" not in r.headers.get("content-type", "").lower():
-                continue
-            recs = _recs_from(r.json())
-            if recs:
-                for x in recs:
-                    x["_src"] = _host(src)
-                return recs
-        except Exception as e:
-            log(f"source {url} error: {type(e).__name__}")
-    return []
-
-def _merge_records(lists):
-    """ادغام منابع و حذف جلسه‌های تکراری (نام + مختصات تقریبی)."""
-    seen, out = set(), []
-    for recs in lists:
-        if isinstance(recs, Exception):
-            continue
-        for r in recs:
-            try:
-                key = (_squash(str(r.get("name") or r.get("group_name") or "")),
-                       round(float(r["lat"]), 3), round(float(r["lng"]), 3))
-            except Exception:
-                key = (_squash(json.dumps(r, ensure_ascii=False, sort_keys=True, default=str)),)
-            if key in seen:
-                continue
-            seen.add(key)
-            out.append(r)
-    return out
-
-def _client(timeout):
-    import httpx
-    return httpx.AsyncClient(timeout=timeout, follow_redirects=True, headers={
-        "User-Agent": "Mozilla/5.0", "Accept": "application/json", "X-Requested-With": "XMLHttpRequest"})
-
 async def fetch_nearby(lat: float, lon: float):
     key = (round(lat, 2), round(lon, 2))
     now = time.time()
     c = _nearby_cache.get(key)
     if c and now - c[0] < 1800:
         return c[1]
-    async with _client(45) as client:
-        results = await asyncio.gather(
-            *(_src_fetch(client, s, "byLocation", {"latitude": lat, "longitude": lon}) for s in INPERSON_SOURCES),
-            return_exceptions=True)
-    recs = _merge_records(results)
-    if not recs:
-        raise RuntimeError("هیچ‌کدام از منابع جلسات حضوری پاسخ ندادند")
+    import httpx
+    async with httpx.AsyncClient(timeout=45, follow_redirects=True, headers={
+        "User-Agent": "Mozilla/5.0", "Accept": "application/json", "X-Requested-With": "XMLHttpRequest"}) as client:
+        r = await client.get(INPERSON_URL.rstrip("/") + "/byLocation", params={"latitude": lat, "longitude": lon})
+        r.raise_for_status()
+        recs = _recs_from(r.json())
     if len(_nearby_cache) > 40:
         _nearby_cache.clear()
     _nearby_cache[key] = (now, recs)
@@ -2580,29 +2521,14 @@ async def fetch_all_locations():
     now = time.time()
     if _all_loc_cache["recs"] and now - _all_loc_cache["t"] < 6 * 3600:
         return _all_loc_cache["recs"]
-    async with _client(120) as client:
-        results = await asyncio.gather(
-            *(_src_fetch(client, s, "byRegion") for s in INPERSON_SOURCES), return_exceptions=True)
-    recs = _merge_records(results)
-    if not recs:
-        raise RuntimeError("هیچ‌کدام از منابع جلسات حضوری پاسخ ندادند")
+    import httpx
+    async with httpx.AsyncClient(timeout=120, follow_redirects=True, headers={
+        "User-Agent": "Mozilla/5.0", "Accept": "application/json", "X-Requested-With": "XMLHttpRequest"}) as client:
+        r = await client.get(INPERSON_URL.rstrip("/") + "/byRegion")
+        r.raise_for_status()
+        recs = _recs_from(r.json())
     _all_loc_cache["t"], _all_loc_cache["recs"] = now, recs
     return recs
-
-@dp.message(Command("debugsources"))
-async def debug_sources_handler(message: Message):
-    """ویژه ادمین: بررسی اینکه کدام منبع جلسات حضوری پاسخ می‌دهد."""
-    if not _is_admin(message):
-        return
-    async with _client(45) as client:
-        res = await asyncio.gather(
-            *(_src_fetch(client, s, "byLocation", {"latitude": 35.6892, "longitude": 51.389}) for s in INPERSON_SOURCES),
-            return_exceptions=True)
-    lines = []
-    for s, r in zip(INPERSON_SOURCES, res):
-        lines.append(f"{'✅' if isinstance(r, list) and r else '❌'} {s} — "
-                     f"{len(r) if isinstance(r, list) else type(r).__name__}")
-    await message.answer("\n".join(lines))
 
 async def geocode_place(q: str, lang: str = DEFAULT_LANG, iran_only: bool = True):
     """نام شهر/روستا -> (lat, lon, نام یافت‌شده)؛ اگر پیدا نشد None."""
@@ -2913,7 +2839,7 @@ async def send_nearby(message, lang: str, lat: float, lon: float, label: str = "
     if not in_iran(lat, lon):
         await send_global_nearby(message, lang, lat, lon, label)
         return
-    # داخل ایران: همه سایت‌های ایران (همزمان) + لینک نشان
+    # داخل ایران: سایت شورای فرامنطقه ایران + لینک نشان
     recs = await fetch_nearby(lat, lon)
     near, closest = pick_nearest(recs, lat, lon)
     where = f" ({label})" if label else ""
@@ -2953,7 +2879,7 @@ async def inperson_by_text(message, lang: str, query: str):
             # راه دوم: جست‌وجوی متنی در فهرست همه جلسات ایران
             recs = await fetch_all_locations()
             nq = _squash(q)
-            hits = [r for r in recs if nq in _squash(json.dumps(r, ensure_ascii=False, default=str))][:INPERSON_MAX]
+            hits = [r for r in recs if nq in _squash(json.dumps(r, ensure_ascii=False))][:INPERSON_MAX]
             if hits:
                 await send_results(message, lang, T(lang, "text_results_header", q=q),
                                    [format_location(r, nav="ir", lang=lang) for r in hits])
@@ -3045,7 +2971,7 @@ async def debug_location_handler(message: Message):
         rep = [f"records={len(recs)} within_{INPERSON_RADIUS_KM:g}km={len(near)}"]
         if recs:
             rep.append("keys: " + str(list(recs[0].keys())))
-            rep.append("RAW:\n" + json.dumps(recs[0], ensure_ascii=False, default=str)[:1500])
+            rep.append("RAW:\n" + json.dumps(recs[0], ensure_ascii=False)[:1500])
             rep.append("FORMATTED (ir/fa):\n" + format_location(recs[0], nav="ir", lang="fa"))
             rep.append("FORMATTED (global nav/en):\n" + format_location(recs[0], nav="global", lang="en"))
         try:
@@ -3456,7 +3382,6 @@ async def admin_help_handler(message: Message):
         "/reply USER_ID متن — پاسخ به یک کاربر\n"
         "/broadcast متن — پیام همگانی به کاربران و گروه‌ها (قبل از ارسال پیش‌نمایش و تأیید دارد)\n"
         "/errors — آخرین خطاهای ثبت‌شده\n"
-        "/debugsources — بررسی پاسخ‌گویی سایت‌های جلسات حضوری\n"
         "/testai /testjft /testonline /testlocal — آزمایش بخش‌ها"
     )
 
