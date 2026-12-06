@@ -417,7 +417,12 @@ STR = {
         "btn_iran_council": "🌐 شورای فرامنطقه ایران",
         "btn_apf": "🌐 شورای فرامنطقه APF",
         "btn_edm": "🌐 شورای فرامنطقه EDM",
-        "btn_email": "✉️ ارتباط با کنفرانس خدمات جهانی NA",
+        "btn_email": "🌐 کنفرانس خدمات جهانی NA",
+        "btn_wb_contact": "✉️ ارتباط با کنفرانس خدمات جهانی NA",
+        "btn_wb_site": "🌐 سایت کنفرانس خدمات جهانی NA",
+        "wb_hub_title": "🌐 کنفرانس خدمات جهانی NA\n\nیکی از گزینه‌ها را انتخاب کنید:",
+        "wb_fallback": "ℹ️ ارسال ایمیل از داخل ربات فعال نیست. می‌توانید مستقیماً به این ایمیل پیام بفرستید:\n{email}",
+        "btn_wb_mailto": "📧 ارسال ایمیل",
         "btn_wso_iran": "📧 دفتر خدمات جهانی NA ایران",
         "btn_admin_msg": "🤫 ارسال پیام به سازنده",
         "btn_ai": "🤖 گفتگوی هوشمند",
@@ -431,7 +436,7 @@ STR = {
             "پیام تبریک قابل خاموش شدن و تاریخ قابل حذف است.\n\n"
             "🌿 پیام امید امروز: متن «فقط برای امروز».\n\n"
             "🌐 شوراهای فرامنطقه (ایران، APF، EDM): باز کردن وب‌سایت رسمی هر شورا.\n\n"
-            "✉️ ارتباط با کنفرانس خدمات جهانی: ایمیل خود و متن پیامتان را همین‌جا بنویسید تا ربات برای هیئت جهانی NA بفرستد؛ پاسخ به ایمیل شما می‌رسد.\n\n"
+            "🌐 کنفرانس خدمات جهانی NA: سایت رسمی و ارتباط با کنفرانس؛ در بخش ارتباط ایمیل خود و متن پیامتان را همین‌جا بنویسید تا ربات برای هیئت جهانی NA بفرستد؛ پاسخ به ایمیل شما می‌رسد.\n\n"
             "📧 دفتر خدمات جهانی NA ایران: ارسال ایمیل به دفتر ایران.\n\n"
             "🤫 ارسال پیام به سازنده: نظر یا مشکل خود را بنویسید؛ پاسخ را همین‌جا می‌گیرید.\n\n"
             "🤖 گفتگوی هوشمند: درباره NA و بهبودی سوال بپرسید، با متن یا ویس (با ویس، جواب صوتی هم می‌گیرید).\n\n"
@@ -592,7 +597,12 @@ STR = {
         "btn_iran_council": "🌐 NA Iran Regional Council",
         "btn_apf": "🌐 APF Regional Council",
         "btn_edm": "🌐 EDM Regional Council",
-        "btn_email": "✉️ Contact NA World Services",
+        "btn_email": "🌐 NA World Services",
+        "btn_wb_contact": "✉️ Contact NA World Services",
+        "btn_wb_site": "🌐 NA World Services website",
+        "wb_hub_title": "🌐 NA World Services\n\nChoose an option:",
+        "wb_fallback": "ℹ️ Sending email from inside the bot is currently unavailable. You can email them directly:\n{email}",
+        "btn_wb_mailto": "📧 Send email",
         "btn_wso_iran": "📧 NA Iran Service Office",
         "btn_admin_msg": "🤫 Message the developer",
         "btn_ai": "🤖 Smart assistant",
@@ -605,7 +615,7 @@ STR = {
             "message on day 30, 60, 90, 180, 270 and every anniversary. Congratulations can be turned off and the date deleted.\n\n"
             "🌿 Message of hope: today's “Just For Today” reading.\n\n"
             "🌐 Regional councils (Iran, APF, EDM): open each council's official website.\n\n"
-            "✉️ Contact NA World Services: type your email and your message here and the bot sends it to the NA World Board; replies go to your email.\n\n"
+            "🌐 NA World Services: official website and contact; in the contact section type your email and your message here and the bot sends it to the NA World Board; replies go to your email.\n\n"
             "📧 NA Iran Service Office: email the Iran office.\n\n"
             "🤫 Message the developer: send feedback or report a problem; you'll get the reply here.\n\n"
             "🤖 Smart assistant: ask about NA and recovery by text or voice (voice gets a voice reply).\n\n"
@@ -811,7 +821,7 @@ def main_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
     kb.button(text=T(lang, "btn_apf"), url="https://fa.apfna.org/farsi-home")
     kb.button(text=T(lang, "btn_edm"), url="https://edmna.org/")
     # ارتباط با کنفرانس خدمات جهانی: ربات ایمیل کاربر را می‌پرسد و خودش ایمیل را می‌فرستد
-    kb.button(text=T(lang, "btn_email"), callback_data="menu_wb")
+    kb.button(text=T(lang, "btn_email"), callback_data="menu_wbhub")
     kb.button(text=T(lang, "btn_wso_iran"), url="mailto:info@wsoiran.org")
     kb.button(text=T(lang, "btn_admin_msg"), callback_data="menu_admin_msg")
     kb.button(text=T(lang, "btn_ai"), callback_data="menu_ai")
@@ -838,7 +848,7 @@ def group_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
     kb.button(text=T(lang, "btn_iran_council"), url="https://nairan.org/fa")
     kb.button(text=T(lang, "btn_apf"), url="https://fa.apfna.org/farsi-home")
     kb.button(text=T(lang, "btn_edm"), url="https://edmna.org/")
-    kb.button(text=T(lang, "btn_email"), url=WB_EMAIL_URL)
+    kb.button(text=T(lang, "btn_email"), callback_data="menu_wbhub")
     kb.button(text=T(lang, "btn_wso_iran"), url="mailto:info@wsoiran.org")
     if priv:
         kb.button(text=T(lang, "btn_admin_msg"), url=priv)
@@ -2004,16 +2014,41 @@ async def admin_msg_menu_handler(callback: CallbackQuery):
     await callback.message.answer(T(lang, "admin_msg_prompt"))
     await callback.answer()
 
+WB_SITE_URL = os.getenv("WB_SITE_URL", "https://na.org/")
+
+@dp.callback_query(F.data == "menu_wbhub")
+async def wb_hub_handler(callback: CallbackQuery):
+    """زیرمنوی کنفرانس خدمات جهانی NA: ارتباط (ایمیل) + سایت رسمی."""
+    await callback.answer()
+    grp = cb_is_group(callback)
+    lang = cb_lang(callback)
+    kb = InlineKeyboardBuilder()
+    if grp:   # در گروه ایمیل افراد پرسیده نمی‌شود؛ مستقیم mailto
+        kb.button(text=T(lang, "btn_wb_contact"), url=WB_EMAIL_URL)
+    else:
+        kb.button(text=T(lang, "btn_wb_contact"), callback_data="menu_wb")
+    kb.button(text=T(lang, "btn_wb_site"), url=WB_SITE_URL)
+    kb.button(text=T(lang, "back"), callback_data="back_to_main")
+    kb.adjust(1)
+    try:
+        await callback.message.edit_text(T(lang, "wb_hub_title"), reply_markup=kb.as_markup())
+    except Exception:
+        await callback.message.answer(T(lang, "wb_hub_title"), reply_markup=kb.as_markup())
+
 @dp.callback_query(F.data == "menu_wb")
 async def wb_menu_handler(callback: CallbackQuery):
-    """ارتباط با کنفرانس خدمات جهانی: اول ایمیل کاربر، بعد متن پیام (فقط چت خصوصی)."""
+    """ارتباط با کنفرانس: اول ایمیل کاربر، بعد متن پیام (فقط چت خصوصی). اگر SMTP نبود، لینک مستقیم ایمیل."""
     await callback.answer()
     if cb_is_group(callback):   # در گروه ایمیل افراد نباید نوشته شود
         return
     uid = callback.from_user.id
     lang = get_lang(uid)
     if not smtp_ready():
-        await callback.message.answer(T(lang, "wb_disabled"), reply_markup=jft_markup(lang))
+        kb = InlineKeyboardBuilder()
+        kb.button(text=T(lang, "btn_wb_mailto"), url=WB_EMAIL_URL)
+        kb.button(text=T(lang, "back"), callback_data="back_to_main")
+        kb.adjust(1)
+        await callback.message.answer(T(lang, "wb_fallback", email=WB_EMAIL_TO), reply_markup=kb.as_markup())
         return
     track("wb_email")
     _wb_data.pop(uid, None)
