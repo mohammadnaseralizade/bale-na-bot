@@ -443,6 +443,8 @@ STR = {
         "em_naway": "مجله The NA Way",
         "em_contrib": "کمک‌های مالی",
         "em_jobs": "فرصت‌های شغلی",
+        "em_main": "ارتباط با بخش اصلی",
+        "em_disabled": "⚠️ این بخش در حال حاضر غیرفعال است.",
         "start_err": "❌ خطا در نمایش منو. لطفاً دوباره /start را بزنید.",
         "dev_reply": "✉️ **پاسخ سازنده:**\n\n{text}",
         "jft_title": "🌿 پیام امید امروز\n\n",
@@ -623,6 +625,8 @@ STR = {
         "em_naway": "The NA Way Magazine",
         "em_contrib": "Contributions",
         "em_jobs": "Job opportunities",
+        "em_main": "Contact the main office",
+        "em_disabled": "⚠️ This section is currently disabled.",
         "start_err": "❌ Couldn't show the menu. Please send /start again.",
         "dev_reply": "✉️ **Reply from the developer:**\n\n{text}",
         "jft_title": "🌿 Today's message of hope\n\n",
@@ -854,7 +858,8 @@ def email_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
     kb.button(text=T(lang, "em_general"), url="mailto:fsmail@na.org")
     kb.button(text=T(lang, "em_customer"), url="mailto:customer_service@na.org")
     kb.button(text=T(lang, "em_board"), url="mailto:worldboard@na.org")
-    kb.button(text=T(lang, "em_hr"), url="mailto:hrp@na.org")
+    # منابع انسانی: غیرفعال (با کلیک فقط پیام «غیرفعال» نشان می‌دهد)
+    kb.button(text=T(lang, "em_hr"), callback_data="em_disabled")
     kb.button(text=T(lang, "em_pr"), url="mailto:pr@na.org")
     kb.button(text=T(lang, "em_hospitals"), url="mailto:handi@na.org")
     kb.button(text=T(lang, "em_web"), url="mailto:webmaster@na.org")
@@ -862,8 +867,9 @@ def email_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
     kb.button(text=T(lang, "em_naway"), url="mailto:naway@na.org")
     kb.button(text=T(lang, "em_contrib"), url="mailto:contributions@na.org")
     kb.button(text=T(lang, "em_jobs"), url="mailto:jobs@na.org")
+    kb.button(text=T(lang, "em_main"), url="mailto:wb@na.org")
     kb.button(text=T(lang, "back"), callback_data="back_to_main")
-    kb.adjust(2, 2, 2, 2, 2, 1, 1)
+    kb.adjust(2, 2, 2, 2, 2, 1, 1, 1)
     return kb
 
 def main_markup(lang: str = DEFAULT_LANG, group: bool = False):
@@ -1958,6 +1964,15 @@ async def email_menu_handler(callback: CallbackQuery):
     except Exception:
         await callback.message.answer(T(lang, "email_text"), reply_markup=email_inline_keyboard(lang).as_markup())
     await callback.answer()
+
+@dp.callback_query(F.data == "em_disabled")
+async def email_disabled_handler(callback: CallbackQuery):
+    lang = cb_lang(callback)
+    try:
+        await callback.answer(T(lang, "em_disabled"), show_alert=True)
+    except Exception:
+        await callback.answer()
+        await callback.message.answer(T(lang, "em_disabled"))
 
 @dp.callback_query(F.data == "menu_admin_msg")
 async def admin_msg_menu_handler(callback: CallbackQuery):
