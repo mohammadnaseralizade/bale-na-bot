@@ -801,7 +801,7 @@ def system_prompt(lang: str) -> str:
 # =========================================================
 # کیبوردهای شیشه‌ای (Inline)
 # =========================================================
-WB_EMAIL_URL = "mailto:" + WB_EMAIL_TO   # فقط در منوی گروه استفاده می‌شود (در گروه ایمیل کاربر پرسیده نمی‌شود)
+WB_EMAIL_URL = "mailto:" + WB_EMAIL_TO   # برای دکمه مستقیم ایمیل (گروه، یا وقتی SMTP تنظیم نیست)
 
 def lang_markup():
     kb = InlineKeyboardBuilder()
@@ -820,7 +820,7 @@ def main_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
     kb.button(text=T(lang, "btn_iran_council"), url="https://nairan.org/fa")
     kb.button(text=T(lang, "btn_apf"), url="https://fa.apfna.org/farsi-home")
     kb.button(text=T(lang, "btn_edm"), url="https://edmna.org/")
-    # ارتباط با کنفرانس خدمات جهانی: ربات ایمیل کاربر را می‌پرسد و خودش ایمیل را می‌فرستد
+    # ارتباط با کنفرانس خدمات جهانی: زیرمنو (ارتباط + سایت)
     kb.button(text=T(lang, "btn_email"), callback_data="menu_wbhub")
     kb.button(text=T(lang, "btn_wso_iran"), url="mailto:info@wsoiran.org")
     kb.button(text=T(lang, "btn_admin_msg"), callback_data="menu_admin_msg")
@@ -2023,7 +2023,9 @@ async def wb_hub_handler(callback: CallbackQuery):
     grp = cb_is_group(callback)
     lang = cb_lang(callback)
     kb = InlineKeyboardBuilder()
-    if grp:   # در گروه ایمیل افراد پرسیده نمی‌شود؛ مستقیم mailto
+    # در گروه، یا وقتی SMTP تنظیم نیست: مستقیم صفحه ایمیل (mailto) باز می‌شود
+    # فقط وقتی SMTP تنظیم باشد و چت خصوصی باشد، ربات خودش ایمیل کاربر و متن پیام را می‌پرسد
+    if grp or not smtp_ready():
         kb.button(text=T(lang, "btn_wb_contact"), url=WB_EMAIL_URL)
     else:
         kb.button(text=T(lang, "btn_wb_contact"), callback_data="menu_wb")
