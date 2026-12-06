@@ -396,10 +396,6 @@ STR = {
             "راهنمای همراه شما در مسیر بهبودی 🌱✨، بدون پیچیدگی و کاملاً سریع ⚡👌\n\n"
             "💡 شما می‌توانید سوالات خود را درباره NA بپرسید یا از منوی زیر استفاده کنید:"
         ),
-        "email_text": (
-            "بخش‌های ارتباطی خدمات جهانی NA\n"
-            "روی هر دکمه بزنید تا مستقیماً برای آن بخش ایمیل بفرستید."
-        ),
         "btn_online": "💻 اطلاع از جلسات آنلاین",
         "btn_inperson": "🔍 جستجوی جلسات حضوری",
         "btn_clean": "📊 روزشمار پاکی",
@@ -422,7 +418,7 @@ STR = {
             "پیام تبریک قابل خاموش شدن و تاریخ قابل حذف است.\n\n"
             "🌿 پیام امید امروز: متن «فقط برای امروز».\n\n"
             "🌐 شوراهای فرامنطقه (ایران، APF، EDM): باز کردن وب‌سایت رسمی هر شورا.\n\n"
-            "✉️ ارتباط با کنفرانس خدمات جهانی: ارسال ایمیل به بخش‌های مختلف NA.\n\n"
+            "✉️ ارتباط با کنفرانس خدمات جهانی: ارسال ایمیل به هیئت جهانی NA.\n\n"
             "📧 دفتر خدمات جهانی NA ایران: ارسال ایمیل به دفتر ایران.\n\n"
             "🤫 ارسال پیام به سازنده: نظر یا مشکل خود را بنویسید؛ پاسخ را همین‌جا می‌گیرید.\n\n"
             "🤖 گفتگوی هوشمند: درباره NA و بهبودی سوال بپرسید، با متن یا ویس (با ویس، جواب صوتی هم می‌گیرید).\n\n"
@@ -432,19 +428,6 @@ STR = {
             "برای بازگشت به منو در هر بخش، /start را بزنید."
         ),
         "back": "🔙 بازگشت به منوی اصلی",
-        "em_general": "اطلاعات عمومی و فلووشیپ",
-        "em_customer": "خدمات مشتری (سفارشات)",
-        "em_board": "هیئت جهانی",
-        "em_hr": "منابع انسانی",
-        "em_pr": "روابط عمومی",
-        "em_hospitals": "بیمارستان‌ها و موسسات",
-        "em_web": "وب‌سایت",
-        "em_events": "رویدادها و کنوانسیون‌ها",
-        "em_naway": "مجله The NA Way",
-        "em_contrib": "کمک‌های مالی",
-        "em_jobs": "فرصت‌های شغلی",
-        "em_main": "ارتباط با بخش اصلی",
-        "em_disabled": "⚠️ این بخش در حال حاضر غیرفعال است.",
         "start_err": "❌ خطا در نمایش منو. لطفاً دوباره /start را بزنید.",
         "dev_reply": "✉️ **پاسخ سازنده:**\n\n{text}",
         "jft_title": "🌿 پیام امید امروز\n\n",
@@ -579,10 +562,6 @@ STR = {
             "Your companion on the path of recovery 🌱✨ — simple and fast ⚡👌\n\n"
             "💡 You can ask your questions about NA or use the menu below:"
         ),
-        "email_text": (
-            "NA World Services contact departments\n"
-            "Tap a button to email that department directly."
-        ),
         "btn_online": "💻 Online meetings",
         "btn_inperson": "🔍 Find in-person meetings",
         "btn_clean": "📊 Clean time counter",
@@ -604,7 +583,7 @@ STR = {
             "message on day 30, 60, 90, 180, 270 and every anniversary. Congratulations can be turned off and the date deleted.\n\n"
             "🌿 Message of hope: today's “Just For Today” reading.\n\n"
             "🌐 Regional councils (Iran, APF, EDM): open each council's official website.\n\n"
-            "✉️ Contact NA World Services: email the different NA departments.\n\n"
+            "✉️ Contact NA World Services: email the NA World Board.\n\n"
             "📧 NA Iran Service Office: email the Iran office.\n\n"
             "🤫 Message the developer: send feedback or report a problem; you'll get the reply here.\n\n"
             "🤖 Smart assistant: ask about NA and recovery by text or voice (voice gets a voice reply).\n\n"
@@ -614,19 +593,6 @@ STR = {
             "Send /start at any time to return to the menu."
         ),
         "back": "🔙 Back to main menu",
-        "em_general": "General info & Fellowship",
-        "em_customer": "Customer service (orders)",
-        "em_board": "World Board",
-        "em_hr": "Human Resources",
-        "em_pr": "Public Relations",
-        "em_hospitals": "Hospitals & Institutions",
-        "em_web": "Website",
-        "em_events": "Events & Conventions",
-        "em_naway": "The NA Way Magazine",
-        "em_contrib": "Contributions",
-        "em_jobs": "Job opportunities",
-        "em_main": "Contact the main office",
-        "em_disabled": "⚠️ This section is currently disabled.",
         "start_err": "❌ Couldn't show the menu. Please send /start again.",
         "dev_reply": "✉️ **Reply from the developer:**\n\n{text}",
         "jft_title": "🌿 Today's message of hope\n\n",
@@ -793,6 +759,8 @@ def system_prompt(lang: str) -> str:
 # =========================================================
 # کیبوردهای شیشه‌ای (Inline)
 # =========================================================
+WB_EMAIL_URL = "mailto:wb@na.org"   # ارتباط با کنفرانس خدمات جهانی NA
+
 def lang_markup():
     kb = InlineKeyboardBuilder()
     kb.button(text="English", callback_data="lang_en")
@@ -812,7 +780,7 @@ def main_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
     kb.button(text=T(lang, "btn_apf"), url="https://fa.apfna.org/farsi-home")
     kb.button(text=T(lang, "btn_edm"), url="https://edmna.org/")
     # بقیه دکمه‌ها
-    kb.button(text=T(lang, "btn_email"), callback_data="menu_email")
+    kb.button(text=T(lang, "btn_email"), url=WB_EMAIL_URL)
     kb.button(text=T(lang, "btn_wso_iran"), url="mailto:info@wsoiran.org")
     kb.button(text=T(lang, "btn_admin_msg"), callback_data="menu_admin_msg")
     kb.button(text=T(lang, "btn_ai"), callback_data="menu_ai")
@@ -840,7 +808,7 @@ def group_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
     kb.button(text=T(lang, "btn_iran_council"), url="https://nairan.org/fa")
     kb.button(text=T(lang, "btn_apf"), url="https://fa.apfna.org/farsi-home")
     kb.button(text=T(lang, "btn_edm"), url="https://edmna.org/")
-    kb.button(text=T(lang, "btn_email"), callback_data="menu_email")
+    kb.button(text=T(lang, "btn_email"), url=WB_EMAIL_URL)
     kb.button(text=T(lang, "btn_wso_iran"), url="mailto:info@wsoiran.org")
     if priv:
         kb.button(text=T(lang, "btn_admin_msg"), url=priv)
@@ -851,25 +819,6 @@ def group_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
     kb.button(text=T(lang, "btn_help"), callback_data="menu_help")
     kb.button(text=T(lang, "btn_lang"), callback_data="menu_group_lang")
     kb.adjust(1)
-    return kb
-
-def email_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
-    kb = InlineKeyboardBuilder()
-    kb.button(text=T(lang, "em_general"), url="mailto:fsmail@na.org")
-    kb.button(text=T(lang, "em_customer"), url="mailto:customer_service@na.org")
-    kb.button(text=T(lang, "em_board"), url="mailto:worldboard@na.org")
-    # منابع انسانی: غیرفعال (با کلیک فقط پیام «غیرفعال» نشان می‌دهد)
-    kb.button(text=T(lang, "em_hr"), callback_data="em_disabled")
-    kb.button(text=T(lang, "em_pr"), url="mailto:pr@na.org")
-    kb.button(text=T(lang, "em_hospitals"), url="mailto:handi@na.org")
-    kb.button(text=T(lang, "em_web"), url="mailto:webmaster@na.org")
-    kb.button(text=T(lang, "em_events"), url="mailto:events@na.org")
-    kb.button(text=T(lang, "em_naway"), url="mailto:naway@na.org")
-    kb.button(text=T(lang, "em_contrib"), url="mailto:contributions@na.org")
-    kb.button(text=T(lang, "em_jobs"), url="mailto:jobs@na.org")
-    kb.button(text=T(lang, "em_main"), url="mailto:wb@na.org")
-    kb.button(text=T(lang, "back"), callback_data="back_to_main")
-    kb.adjust(2, 2, 2, 2, 2, 1, 1, 1)
     return kb
 
 def main_markup(lang: str = DEFAULT_LANG, group: bool = False):
@@ -1058,7 +1007,6 @@ FEATURE_LABELS = {
     "inperson": "🔍 جلسات حضوری",
     "clean": "📊 روزشمار پاکی",
     "jft": "🌿 پیام امید",
-    "email": "✉️ ایمیل خدمات جهانی",
     "admin_msg": "🤫 پیام به سازنده",
     "ai": "🤖 گفتگوی هوشمند",
     "help": "📖 راهنما",
@@ -1954,25 +1902,6 @@ async def back_to_main_handler(callback: CallbackQuery):
     except Exception:
         await callback.message.answer(text, reply_markup=markup)
     await callback.answer()
-
-@dp.callback_query(F.data == "menu_email")
-async def email_menu_handler(callback: CallbackQuery):
-    lang = cb_lang(callback)
-    track("email")
-    try:
-        await callback.message.edit_text(T(lang, "email_text"), reply_markup=email_inline_keyboard(lang).as_markup())
-    except Exception:
-        await callback.message.answer(T(lang, "email_text"), reply_markup=email_inline_keyboard(lang).as_markup())
-    await callback.answer()
-
-@dp.callback_query(F.data == "em_disabled")
-async def email_disabled_handler(callback: CallbackQuery):
-    lang = cb_lang(callback)
-    try:
-        await callback.answer(T(lang, "em_disabled"), show_alert=True)
-    except Exception:
-        await callback.answer()
-        await callback.message.answer(T(lang, "em_disabled"))
 
 @dp.callback_query(F.data == "menu_admin_msg")
 async def admin_msg_menu_handler(callback: CallbackQuery):
