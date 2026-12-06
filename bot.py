@@ -8,6 +8,10 @@ import re
 import time
 import tempfile
 import calendar
+import smtplib
+import ssl
+from email.message import EmailMessage
+from email.utils import formataddr
 from urllib.parse import urljoin, urlparse, quote, unquote, parse_qs
 
 from baleio import Bot, Dispatcher, F
@@ -49,6 +53,15 @@ ONLINE_CACHE_SECONDS = int(os.getenv("ONLINE_CACHE_SECONDS", "600"))
 ONLINE_MAX_CHARS = int(os.getenv("ONLINE_MAX_CHARS", "8000"))
 MAX_VOICE_SECONDS = int(os.getenv("MAX_VOICE_SECONDS", "60"))
 MAX_VOICE_BYTES = int(os.getenv("MAX_VOICE_BYTES", str(2 * 1024 * 1024)))
+
+# --- ایمیل به کنفرانس خدمات جهانی NA (ارسال از طرف ربات، ایمیل کاربر در Reply-To) ---
+WB_EMAIL_TO = os.getenv("WB_EMAIL_TO", "wb@na.org")          # ایمیل مقصد (ثابت)
+SMTP_HOST = os.getenv("SMTP_HOST", "")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "465"))
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASS = os.getenv("SMTP_PASS", "")
+SMTP_FROM = os.getenv("SMTP_FROM", "") or SMTP_USER
+EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
 
 # --- جلسات حضوری خارج از ایران ---
 NA_WORLD_SEARCH_URL = os.getenv("NA_WORLD_SEARCH_URL", "https://na.org/meetingsearch/find-na/")
@@ -418,7 +431,7 @@ STR = {
             "پیام تبریک قابل خاموش شدن و تاریخ قابل حذف است.\n\n"
             "🌿 پیام امید امروز: متن «فقط برای امروز».\n\n"
             "🌐 شوراهای فرامنطقه (ایران، APF، EDM): باز کردن وب‌سایت رسمی هر شورا.\n\n"
-            "✉️ ارتباط با کنفرانس خدمات جهانی: ارسال ایمیل به هیئت جهانی NA.\n\n"
+            "✉️ ارتباط با کنفرانس خدمات جهانی: ایمیل خود و متن پیامتان را همین‌جا بنویسید تا ربات برای هیئت جهانی NA بفرستد؛ پاسخ به ایمیل شما می‌رسد.\n\n"
             "📧 دفتر خدمات جهانی NA ایران: ارسال ایمیل به دفتر ایران.\n\n"
             "🤫 ارسال پیام به سازنده: نظر یا مشکل خود را بنویسید؛ پاسخ را همین‌جا می‌گیرید.\n\n"
             "🤖 گفتگوی هوشمند: درباره NA و بهبودی سوال بپرسید، با متن یا ویس (با ویس، جواب صوتی هم می‌گیرید).\n\n"
@@ -439,6 +452,18 @@ STR = {
         "admin_msg_disabled": "⚠️ متاسفانه ارسال پیام به سازنده در حال حاضر غیرفعال است.",
         "admin_msg_sent": "✅ پیام شما با موفقیت برای سازنده ارسال شد.",
         "admin_msg_err": "❌ خطا در ارسال پیام. لطفاً بعداً تلاش کنید.",
+        # --- ایمیل به کنفرانس خدمات جهانی ---
+        "wb_ask_email": (
+            "✉️ ارتباط با کنفرانس خدمات جهانی NA\n\n"
+            "لطفاً ایمیل خود را بنویسید تا پاسخ کنفرانس به آن ارسال شود.\n"
+            "⚠️ ایمیل شما فقط برای دریافت پاسخ، برای گیرنده نمایش داده می‌شود.\n\n"
+            "برای خروج، /start را بزنید."
+        ),
+        "wb_bad_email": "⚠️ ایمیل معتبر نیست. لطفاً دوباره بنویسید (مثال: name@example.com).",
+        "wb_ask_msg": "📝 حالا متن پیام خود را بنویسید (نوشتن به انگلیسی بهتر است).",
+        "wb_sent": "✅ پیام شما برای کنفرانس خدمات جهانی NA ارسال شد.",
+        "wb_fail": "❌ ارسال ایمیل ناموفق بود. لطفاً بعداً تلاش کنید.",
+        "wb_disabled": "⚠️ ارسال ایمیل در حال حاضر فعال نیست.",
         "ai_intro": (
             "🤖 **دستیار هوشمند NA در خدمت شماست.**\n\n"
             "می‌توانید سوالات خود را درباره انجمن، مسیر بهبودی یا جلسات بپرسید. من اینجا هستم تا با هم صحبت کنیم.\n\n"
@@ -583,7 +608,7 @@ STR = {
             "message on day 30, 60, 90, 180, 270 and every anniversary. Congratulations can be turned off and the date deleted.\n\n"
             "🌿 Message of hope: today's “Just For Today” reading.\n\n"
             "🌐 Regional councils (Iran, APF, EDM): open each council's official website.\n\n"
-            "✉️ Contact NA World Services: email the NA World Board.\n\n"
+            "✉️ Contact NA World Services: type your email and your message here and the bot sends it to the NA World Board; replies go to your email.\n\n"
             "📧 NA Iran Service Office: email the Iran office.\n\n"
             "🤫 Message the developer: send feedback or report a problem; you'll get the reply here.\n\n"
             "🤖 Smart assistant: ask about NA and recovery by text or voice (voice gets a voice reply).\n\n"
@@ -604,6 +629,18 @@ STR = {
         "admin_msg_disabled": "⚠️ Sending messages to the developer is currently disabled.",
         "admin_msg_sent": "✅ Your message was sent to the developer.",
         "admin_msg_err": "❌ Couldn't send the message. Please try again later.",
+        # --- email to NA World Services ---
+        "wb_ask_email": (
+            "✉️ Contact NA World Services\n\n"
+            "Please type your email address so they can reply to you.\n"
+            "⚠️ Your email will be visible to the recipient, only for replying.\n\n"
+            "To exit, send /start."
+        ),
+        "wb_bad_email": "⚠️ Invalid email. Please try again (e.g. name@example.com).",
+        "wb_ask_msg": "📝 Now type your message.",
+        "wb_sent": "✅ Your message was sent to NA World Services.",
+        "wb_fail": "❌ Couldn't send the email. Please try again later.",
+        "wb_disabled": "⚠️ Email sending is currently disabled.",
         "ai_intro": (
             "🤖 **The NA smart assistant is here for you.**\n\n"
             "You can ask about the fellowship, the path of recovery, or meetings. I'm here to talk with you.\n\n"
@@ -759,7 +796,7 @@ def system_prompt(lang: str) -> str:
 # =========================================================
 # کیبوردهای شیشه‌ای (Inline)
 # =========================================================
-WB_EMAIL_URL = "mailto:wb@na.org"   # ارتباط با کنفرانس خدمات جهانی NA
+WB_EMAIL_URL = "mailto:" + WB_EMAIL_TO   # فقط در منوی گروه استفاده می‌شود (در گروه ایمیل کاربر پرسیده نمی‌شود)
 
 def lang_markup():
     kb = InlineKeyboardBuilder()
@@ -779,8 +816,8 @@ def main_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
     kb.button(text=T(lang, "btn_iran_council"), url="https://nairan.org/fa")
     kb.button(text=T(lang, "btn_apf"), url="https://fa.apfna.org/farsi-home")
     kb.button(text=T(lang, "btn_edm"), url="https://edmna.org/")
-    # بقیه دکمه‌ها
-    kb.button(text=T(lang, "btn_email"), url=WB_EMAIL_URL)
+    # ارتباط با کنفرانس خدمات جهانی: ربات ایمیل کاربر را می‌پرسد و خودش ایمیل را می‌فرستد
+    kb.button(text=T(lang, "btn_email"), callback_data="menu_wb")
     kb.button(text=T(lang, "btn_wso_iran"), url="mailto:info@wsoiran.org")
     kb.button(text=T(lang, "btn_admin_msg"), callback_data="menu_admin_msg")
     kb.button(text=T(lang, "btn_ai"), callback_data="menu_ai")
@@ -862,6 +899,7 @@ def menu_for(msg, lang: str):
 # =========================================================
 user_states = {}
 ai_chat_history = {}
+_wb_data = {}             # user_id -> ایمیل واردشده توسط کاربر (برای ارسال به کنفرانس)
 _group_wait = {}          # (chat_id, user_id) -> زمان شروع انتظار لوکیشن/نام شهر در گروه
 GROUP_WAIT_SECONDS = int(os.getenv("GROUP_WAIT_SECONDS", "180"))
 
@@ -872,6 +910,34 @@ def group_waiting(message) -> bool:
         return True
     _group_wait.pop(key, None)
     return False
+
+# =========================================================
+# ارسال ایمیل به کنفرانس خدمات جهانی NA
+#   From = ایمیل ربات (SMTP)، Reply-To = ایمیل کاربر، To = WB_EMAIL_TO
+# =========================================================
+def smtp_ready() -> bool:
+    return bool(SMTP_HOST and SMTP_USER and SMTP_PASS and SMTP_FROM)
+
+def _smtp_send(user_email: str, text: str):
+    msg = EmailMessage()
+    msg["Subject"] = "Message via NA Bale bot"
+    msg["From"] = formataddr(("NA Bale Bot", SMTP_FROM))
+    msg["To"] = WB_EMAIL_TO
+    msg["Reply-To"] = user_email
+    msg.set_content(f"From: {user_email}\n\n{text}")
+    ctx = ssl.create_default_context()
+    if SMTP_PORT == 465:
+        with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=ctx, timeout=30) as s:
+            s.login(SMTP_USER, SMTP_PASS)
+            s.send_message(msg)
+    else:
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30) as s:
+            s.starttls(context=ctx)
+            s.login(SMTP_USER, SMTP_PASS)
+            s.send_message(msg)
+
+async def send_wb_email(user_email: str, text: str):
+    await asyncio.to_thread(_smtp_send, user_email, text)
 
 # =========================================================
 # هندلرها
@@ -897,6 +963,7 @@ async def start_handler(message: Message):
         add_user(user.id, user.first_name, user.username)
         user_states.pop(user.id, None)
         ai_chat_history.pop(user.id, None)
+        _wb_data.pop(user.id, None)
 
         # حذف کیبورد قدیمی پایین صفحه (برای کاربرانی که قبلاً داشتند)
         tmp = await message.answer("⏳", reply_markup=ReplyKeyboardRemove())
@@ -918,6 +985,7 @@ async def lang_choice_handler(callback: CallbackQuery):
     set_lang(user_id, lang)
     user_states.pop(user_id, None)
     ai_chat_history.pop(user_id, None)
+    _wb_data.pop(user_id, None)
     await callback.answer()
     try:
         await callback.message.edit_text(T(lang, "welcome"), reply_markup=main_markup(lang))
@@ -1007,6 +1075,7 @@ FEATURE_LABELS = {
     "inperson": "🔍 جلسات حضوری",
     "clean": "📊 روزشمار پاکی",
     "jft": "🌿 پیام امید",
+    "wb_email": "✉️ ایمیل به کنفرانس",
     "admin_msg": "🤫 پیام به سازنده",
     "ai": "🤖 گفتگوی هوشمند",
     "help": "📖 راهنما",
@@ -1895,6 +1964,7 @@ async def back_to_main_handler(callback: CallbackQuery):
     grp = cb_is_group(callback)
     lang = cb_lang(callback)
     user_states.pop(callback.from_user.id, None)
+    _wb_data.pop(callback.from_user.id, None)
     text = T(lang, "group_welcome") if grp else T(lang, "welcome")
     markup = main_markup(lang, group=grp)
     try:
@@ -1910,9 +1980,26 @@ async def admin_msg_menu_handler(callback: CallbackQuery):
         return
     lang = get_lang(callback.from_user.id)
     track("admin_msg")
+    _wb_data.pop(callback.from_user.id, None)
     user_states[callback.from_user.id] = "waiting_for_admin_msg"
     await callback.message.answer(T(lang, "admin_msg_prompt"))
     await callback.answer()
+
+@dp.callback_query(F.data == "menu_wb")
+async def wb_menu_handler(callback: CallbackQuery):
+    """ارتباط با کنفرانس خدمات جهانی: اول ایمیل کاربر، بعد متن پیام (فقط چت خصوصی)."""
+    await callback.answer()
+    if cb_is_group(callback):   # در گروه ایمیل افراد نباید نوشته شود
+        return
+    uid = callback.from_user.id
+    lang = get_lang(uid)
+    if not smtp_ready():
+        await callback.message.answer(T(lang, "wb_disabled"), reply_markup=jft_markup(lang))
+        return
+    track("wb_email")
+    _wb_data.pop(uid, None)
+    user_states[uid] = "waiting_for_wb_email"
+    await callback.message.answer(T(lang, "wb_ask_email"))
 
 @dp.callback_query(F.data == "menu_ai")
 async def ai_menu_handler(callback: CallbackQuery):
@@ -1922,6 +2009,7 @@ async def ai_menu_handler(callback: CallbackQuery):
     user_id = callback.from_user.id
     track("ai")
     lang = get_lang(user_id)
+    _wb_data.pop(user_id, None)
     user_states[user_id] = "waiting_for_ai"
     ai_chat_history[user_id] = [{"role": "system", "content": system_prompt(lang)}]
     await callback.message.answer(T(lang, "ai_intro"))
@@ -1933,6 +2021,7 @@ async def help_menu_handler(callback: CallbackQuery):
     lang = cb_lang(callback)
     track("help")
     user_states.pop(callback.from_user.id, None)
+    _wb_data.pop(callback.from_user.id, None)
     await callback.answer()
     kb = InlineKeyboardBuilder()
     kb.button(text=T(lang, "back"), callback_data="back_to_main")
@@ -2119,6 +2208,34 @@ async def handle_text_inputs(message: Message):
         except Exception as e:
             log(f"Error sending msg to admin: {e}")
             await message.answer(T(lang, "admin_msg_err"), reply_markup=main_markup(lang))
+        return
+
+    # 1.2 ارتباط با کنفرانس خدمات جهانی: مرحله اول، ایمیل کاربر
+    if state == "waiting_for_wb_email":
+        em = (message.text or "").strip()
+        if not EMAIL_RE.match(em) or len(em) > 120:
+            await message.answer(T(lang, "wb_bad_email"))
+            return
+        _wb_data[user_id] = em
+        user_states[user_id] = "waiting_for_wb_message"
+        await message.answer(T(lang, "wb_ask_msg"))
+        return
+
+    # 1.3 ارتباط با کنفرانس خدمات جهانی: مرحله دوم، متن پیام و ارسال ایمیل
+    if state == "waiting_for_wb_message":
+        user_email = _wb_data.pop(user_id, None)
+        user_states.pop(user_id, None)
+        if not user_email:
+            await message.answer(T(lang, "use_menu"), reply_markup=main_markup(lang))
+            return
+        try:
+            await send_wb_email(user_email, (message.text or "")[:4000])
+            await message.answer(T(lang, "wb_sent"), reply_markup=main_markup(lang))
+        except Exception as e:
+            log(f"WB email error: {e!r}")
+            traceback.print_exc()
+            await report_admin(f"🛠 خطای ایمیل کنفرانس:\n{type(e).__name__}: {e}")
+            await message.answer(T(lang, "wb_fail"), reply_markup=main_markup(lang))
         return
 
     # 1.5 جستجوی جلسات حضوری با نام شهر/روستا
@@ -2850,6 +2967,7 @@ async def inperson_menu_handler(callback: CallbackQuery):
         _group_wait[(callback.message.chat.id, callback.from_user.id)] = time.time()
         await callback.message.answer(T(lang, "inperson_intro_group"))
         return
+    _wb_data.pop(callback.from_user.id, None)
     user_states[callback.from_user.id] = "waiting_for_location"
     text = T(lang, "inperson_intro")
     try:
@@ -3326,8 +3444,26 @@ async def admin_help_handler(message: Message):
         "/reply USER_ID متن — پاسخ به یک کاربر\n"
         "/broadcast متن — پیام همگانی به کاربران و گروه‌ها (قبل از ارسال پیش‌نمایش و تأیید دارد)\n"
         "/errors — آخرین خطاهای ثبت‌شده\n"
-        "/testai /testjft /testonline /testlocal — آزمایش بخش‌ها"
+        "/testai /testjft /testonline /testlocal /testsmtp — آزمایش بخش‌ها"
     )
+
+@dp.message(Command("testsmtp"))
+async def test_smtp_handler(message: Message):
+    """ویژه ادمین: آزمایش ارسال ایمیل به کنفرانس. با /testsmtp یک ایمیل آزمایشی به WB_EMAIL_TO ارسال می‌شود."""
+    if not _is_admin(message):
+        return
+    if not smtp_ready():
+        await message.answer("❌ SMTP تنظیم نشده (SMTP_HOST / SMTP_USER / SMTP_PASS را بررسی کنید).")
+        return
+    parts = (message.text or "").split(maxsplit=1)
+    to_note = parts[1].strip() if len(parts) > 1 else ""
+    if to_note:
+        await message.answer("ℹ️ برای جلوگیری از ارسال ناخواسته، آزمایش به WB_EMAIL_TO ارسال می‌شود؛ برای تست روی ایمیل خودتان WB_EMAIL_TO را موقتاً تغییر دهید.")
+    try:
+        await send_wb_email(SMTP_FROM, "This is a test message from the NA Bale bot.")
+        await message.answer(f"✅ ایمیل آزمایشی به {WB_EMAIL_TO} ارسال شد.")
+    except Exception as e:
+        await message.answer(f"❌ {type(e).__name__}: {e}"[:3500])
 
 @dp.message(Command("broadcast"))
 async def broadcast_handler(message: Message):
@@ -3432,6 +3568,10 @@ async def main():
         except Exception as e:
             log(f"get_me error: {e!r}")
     log(f"ℹ️ BOT_USERNAME={BOT_USERNAME or '(خالی)'}")
+    if smtp_ready():
+        log(f"✅ ارسال ایمیل به کنفرانس فعال است ({WB_EMAIL_TO}).")
+    else:
+        log("⚠️ SMTP تنظیم نشده (SMTP_HOST / SMTP_USER / SMTP_PASS)؛ ارسال ایمیل به کنفرانس غیرفعال است.")
     log("✅ ربات بله با موفقیت اجرا شد.")
     bg = asyncio.create_task(milestone_loop())
     _bg_tasks.add(bg)
