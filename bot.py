@@ -1728,13 +1728,16 @@ async def debug_online_handler(message: Message):
         return
     import httpx
     try:
+        parts = (message.text or "").split(maxsplit=1)
+        target = parts[1].strip() if len(parts) > 1 else ONLINE_URL
         async with httpx.AsyncClient(timeout=20, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0"}) as client:
-            resp = await client.get(ONLINE_URL)
+            resp = await client.get(target)
             html = resp.text
         low = html.lower()
         urls = ZOOM_URL_RE.findall(html) and [m.group(0) for m in ZOOM_URL_RE.finditer(html)]
         rep = [
-            f"status={resp.status_code} html_len={len(html)}",
+            f"url={target}",
+            f"status={resp.status_code} final_url={resp.url} html_len={len(html)}",
             f"zoom_word={low.count('zoom')} zoom_urls={len(urls or [])}",
             f"<a>={low.count('<a ')} <table>={low.count('<table')} <iframe>={low.count('<iframe')}",
             f"admin-ajax={low.count('admin-ajax')} wp-json={low.count('wp-json')} fetch(={low.count('fetch(')} json={low.count('application/json')}",
@@ -1743,7 +1746,7 @@ async def debug_online_handler(message: Message):
             ctx = html[max(0, m.start() - 150): m.start() + 150].replace("\n", " ")
             rep.append("… " + ctx + " …")
         rep.append("iframes: " + str(re.findall(r'<iframe[^>]+src=["\']([^"\']+)', html, re.I)[:5]))
-        rep.append("detail_links: " + str(extract_detail_links(html)[:8]))
+        rep.append("detail_links: " + str(extract_detail_links(html, target)[:8]))
         rep.append("متن صفحه:\n" + extract_online(html)[:700])
         for chunk in split_text("\n\n".join(rep), 3500):
             await message.answer(chunk)
@@ -1850,8 +1853,12 @@ def _online_sources():
 
 async def _fetch_online_source(client, url: str):
     """جلسات یک سایت: [(متن، لینک زوم، عنوان)]. اول جدول/کارت، بعد صفحه تک‌تک جلسات."""
+    host = _host(url)
     html_text = await fetch_page_html(client, url)
-    found = extract_table_meetings(html_text) or extract_zoom_cards(html_text)
+    tbl = extract_table_meetings(html_text)
+    cards = [] if tbl else extract_zoom_cards(html_text)
+    found = tbl or cards
+    links, pages_ok = [], 0
     if not found:
         links = extract_detail_links(html_text, url)
         sem = asyncio.Semaphore(5)
@@ -1867,13 +1874,19 @@ async def _fetch_online_source(client, url: str):
                     return False
 
         results = await asyncio.gather(*(one(u) for u in links))
+        pages_ok = sum(1 for r in results if r is not False)
         found = [r for r in results if r]
-    out = []
+    out, excluded = [], 0
     for item, zoom, title in found:
         if not is_recovery_group(title):
             _online_debug["excluded"].append(title)
+            excluded += 1
             continue
         out.append((item, zoom, title))
+    low = html_text.lower()
+    _online_debug.setdefault("stats", {})[host] = (
+        f"html_len={len(html_text)} zoom_in_html={low.count('zoom')} table_rows={len(tbl)} "
+        f"cards={len(cards)} detail_links={len(links)} pages_ok={pages_ok} excluded={excluded}")
     return out
 
 async def fetch_online() -> str:
@@ -1883,6 +1896,7 @@ async def fetch_online() -> str:
     import httpx
     _online_debug["excluded"] = []
     _online_debug["sources"] = {}
+    _online_debug["stats"] = {}
     urls = _online_sources()
     async with httpx.AsyncClient(timeout=20, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0"}) as client:
         results = await asyncio.gather(*(_fetch_online_source(client, u) for u in urls), return_exceptions=True)
@@ -1906,7 +1920,7 @@ async def fetch_online() -> str:
             added += 1
         _online_debug["sources"][host] = f"✅ {len(res)} جلسه ({added} جدید)"
         if not res:
-            errors.append(f"{host}: جلسه‌ای با لینک Zoom پیدا نشد")
+            errors.append(f"{host}: جلسه‌ای با لینک Zoom پیدا نشد ({_online_debug.get('stats', {}).get(host, '')})")
 
     text = "\n\n".join(items)
     if errors:   # خطای یک سایت نباید نمایش سایت دیگر را خراب کند؛ فقط به ادمین گزارش می‌شود
