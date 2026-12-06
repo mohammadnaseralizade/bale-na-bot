@@ -406,7 +406,7 @@ STR = {
         "btn_lang": "🌐 زبان / Language",
         "welcome": (
             "مرکز جامع خدمات و منابع انجمن معتادان گمنام (NA) 🌐🤝\n\n"
-            "دریافت اطلاعات درباره NA 📚، جلسات مجازی 💻🌍، جلسات حضوری 🏢📍 و ارتباط مستقیم با کنفرانس خدمات جهانی(NA) 📞🌐. "
+            "دریافت اطلاعات درباره NA 📚، جلسات حضوری 🏢📍 و ارتباط مستقیم با کنفرانس خدمات جهانی(NA) 📞🌐. "
             "راهنمای همراه شما در مسیر بهبودی 🌱✨، بدون پیچیدگی و کاملاً سریع ⚡👌\n\n"
             "💡 شما می‌توانید سوالات خود را درباره NA بپرسید یا از منوی زیر استفاده کنید:"
         ),
@@ -424,7 +424,6 @@ STR = {
         "btn_help": "📖 راهنمای ربات",
         "help_text": (
             "📖 راهنمای ربات\n\n"
-            "💻 جلسات آنلاین: فهرست جلسات زوم با روز، ساعت و لینک ورود.\n\n"
             "🔍 جلسات حضوری: لوکیشن یا نام شهرتان را بفرستید تا نزدیک‌ترین جلسات با آدرس و لینک مسیریابی نمایش داده شود (داخل و خارج ایران).\n\n"
             "📊 روزشمار پاکی: تاریخ شروع پاکی را انتخاب کنید تا مدت پاکی‌تان به سال، ماه و روز محاسبه شود. "
             "با دکمه «💾 ذخیره» می‌توانید تاریخ را نگه دارید؛ دفعه بعد مدت پاکی مستقیم نمایش داده می‌شود "
@@ -437,7 +436,7 @@ STR = {
             "🤫 ارسال پیام به سازنده: نظر یا مشکل خود را بنویسید؛ پاسخ را همین‌جا می‌گیرید.\n\n"
             "🤖 گفتگوی هوشمند: درباره NA و بهبودی سوال بپرسید، با متن یا ویس (با ویس، جواب صوتی هم می‌گیرید).\n\n"
             "🌐 زبان: تغییر بین فارسی و English.\n\n"
-            "👥 گروه‌ها: ربات را می‌توانید به گروه اضافه کنید؛ در گروه دستورهای /online، /jft و /meetings نام‌شهر کار می‌کنند.\n\n"
+            "👥 گروه‌ها: ربات را می‌توانید به گروه اضافه کنید؛ در گروه دستورهای /jft و /meetings نام‌شهر کار می‌کنند.\n\n"
             "📢 اطلاعیه‌ها: گاهی ممکن است مدیر ربات خبر یا اطلاعیه مهمی برای همه کاربران بفرستد.\n\n"
             "برای بازگشت به منو در هر بخش، /start را بزنید."
         ),
@@ -551,9 +550,8 @@ STR = {
         # --- گروه ---
         "group_welcome": (
             "🌐 ربات خدمات NA\n\n"
-            "جلسات آنلاین، پیام امید امروز و جستجوی جلسات حضوری.\n\n"
+            "پیام امید امروز و جستجوی جلسات حضوری.\n\n"
             "دستورها:\n"
-            "/online — جلسات آنلاین\n"
             "/jft — پیام امید امروز\n"
             "/meetings نام‌شهر — جلسات حضوری\n"
             "/menu — منو\n"
@@ -561,7 +559,6 @@ STR = {
         ),
         "group_help": (
             "📖 راهنمای ربات در گروه\n\n"
-            "/online — جلسات آنلاین\n"
             "/jft — پیام امید امروز\n"
             "/meetings شیراز — جلسات حضوری یک شهر\n"
             "/menu — نمایش منو\n"
@@ -584,7 +581,7 @@ STR = {
         "btn_lang": "🌐 زبان / Language",
         "welcome": (
             "The Comprehensive Services & Resources Hub of Narcotics Anonymous (NA) 🌐🤝\n\n"
-            "Get information about NA 📚, online meetings 💻🌍, in-person meetings 🏢📍, and direct contact with the NA World Services conference 📞🌐. "
+            "Get information about NA 📚, in-person meetings 🏢📍, and direct contact with the NA World Services conference 📞🌐. "
             "Your companion on the path of recovery 🌱✨ — simple and fast ⚡👌\n\n"
             "💡 You can ask your questions about NA or use the menu below:"
         ),
@@ -602,7 +599,6 @@ STR = {
         "btn_help": "📖 Bot guide",
         "help_text": (
             "📖 Bot guide\n\n"
-            "💻 Online meetings: list of Zoom meetings with day, time and join link.\n\n"
             "🔍 In-person meetings: send your location or city name to get the nearest meetings with address and map link (in and outside Iran).\n\n"
             "📊 Clean time counter: pick your clean date to see your clean time in years, months and days. "
             "Tap “💾 Save” to keep the date; next time your clean time shows right away, and you'll get a congratulation "
@@ -614,7 +610,7 @@ STR = {
             "🤫 Message the developer: send feedback or report a problem; you'll get the reply here.\n\n"
             "🤖 Smart assistant: ask about NA and recovery by text or voice (voice gets a voice reply).\n\n"
             "🌐 Language: switch between فارسی and English.\n\n"
-            "👥 Groups: you can add the bot to a group; there /online, /jft and /meetings city work.\n\n"
+            "👥 Groups: you can add the bot to a group; there /jft and /meetings city work.\n\n"
             "📢 Announcements: the bot admin may occasionally send an important notice to all users.\n\n"
             "Send /start at any time to return to the menu."
         ),
@@ -728,9 +724,8 @@ STR = {
         # --- group ---
         "group_welcome": (
             "🌐 NA services bot\n\n"
-            "Online meetings, today's message of hope, and in-person meeting search.\n\n"
+            "Today's message of hope and in-person meeting search.\n\n"
             "Commands:\n"
-            "/online — online meetings\n"
             "/jft — today's message of hope\n"
             "/meetings city — in-person meetings\n"
             "/menu — menu\n"
@@ -738,7 +733,6 @@ STR = {
         ),
         "group_help": (
             "📖 Bot guide for groups\n\n"
-            "/online — online meetings\n"
             "/jft — today's message of hope\n"
             "/meetings Paris — in-person meetings in a city\n"
             "/menu — show the menu\n"
@@ -809,7 +803,6 @@ def lang_markup():
 def main_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
     kb = InlineKeyboardBuilder()
     # دکمه‌های عملیاتی
-    kb.button(text=T(lang, "btn_online"), callback_data="menu_online")
     kb.button(text=T(lang, "btn_inperson"), callback_data="menu_inperson")
     kb.button(text=T(lang, "btn_clean"), callback_data="menu_clean")
     kb.button(text=T(lang, "btn_jft"), callback_data="menu_jft")
@@ -836,7 +829,6 @@ def group_inline_keyboard(lang: str) -> InlineKeyboardBuilder:
     تا اطلاعات شخصی جلوی اعضای گروه نیاید."""
     kb = InlineKeyboardBuilder()
     priv = private_chat_url()
-    kb.button(text=T(lang, "btn_online"), callback_data="menu_online")
     kb.button(text=T(lang, "btn_inperson"), callback_data="menu_inperson")
     if priv:
         kb.button(text=T(lang, "btn_clean"), url=priv)
@@ -1072,7 +1064,6 @@ async def meetings_cmd_handler(message: Message):
     await inperson_by_text(message, lang, parts[1])
 
 FEATURE_LABELS = {
-    "online": "💻 جلسات آنلاین",
     "inperson": "🔍 جلسات حضوری",
     "clean": "📊 روزشمار پاکی",
     "jft": "🌿 پیام امید",
@@ -1747,6 +1738,7 @@ async def debug_online_handler(message: Message):
             rep.append("… " + ctx + " …")
         rep.append("iframes: " + str(re.findall(r'<iframe[^>]+src=["\']([^"\']+)', html, re.I)[:5]))
         rep.append("detail_links: " + str(extract_detail_links(html, target)[:8]))
+        rep.append("HTML خام:\n" + html[:900])
         rep.append("متن صفحه:\n" + extract_online(html)[:700])
         for chunk in split_text("\n\n".join(rep), 3500):
             await message.answer(chunk)
@@ -1824,23 +1816,28 @@ def extract_table_meetings(html: str):
     return results
 
 async def fetch_page_html(client, url: str) -> str:
-    """HTML صفحه؛ اگر فقط پوسته جاوااسکریپتی برگشت، محتوا را از API وردپرس می‌گیرد."""
+    """HTML صفحه؛ اگر فقط پوسته کوچک جاوااسکریپتی برگشت، محتوا را از API وردپرس می‌گیرد."""
     r = await client.get(url)
     r.raise_for_status()
     html_text = r.text
-    if "cf-boot" in html_text and len(html_text) < 6000:
-        try:
-            p = urlparse(url)
-            slug = unquote(p.path.strip("/").split("/")[-1])
-            for kind in ("pages", "posts"):
-                rr = await client.get(f"{p.scheme}://{p.netloc}/wp-json/wp/v2/{kind}", params={"slug": slug})
-                data = rr.json()
-                if isinstance(data, list) and data:
-                    rendered = (data[0].get("content") or {}).get("rendered", "")
-                    if rendered:
-                        return "<html><body>" + rendered + "</body></html>"
-        except Exception as e:
-            log(f"wp-json fallback error: {e!r}")
+    if len(html_text) < 6000 and not ZOOM_URL_RE.search(html_text):
+        p = urlparse(url)
+        raw_slug = p.path.strip("/").split("/")[-1]
+        slugs = []
+        for sl in (raw_slug, unquote(raw_slug), raw_slug.lower(), quote(unquote(raw_slug)).lower()):
+            if sl and sl not in slugs:
+                slugs.append(sl)
+        for kind in ("pages", "posts"):
+            for sl in slugs:
+                try:
+                    rr = await client.get(f"{p.scheme}://{p.netloc}/wp-json/wp/v2/{kind}", params={"slug": sl})
+                    data = rr.json()
+                    if isinstance(data, list) and data:
+                        rendered = (data[0].get("content") or {}).get("rendered", "")
+                        if rendered:
+                            return "<html><body>" + rendered + "</body></html>"
+                except Exception as e:
+                    log(f"wp-json fallback error ({kind}/{sl}): {e!r}")
     return html_text
 
 def _zoom_key(zoom: str) -> str:
@@ -1898,7 +1895,12 @@ async def fetch_online() -> str:
     _online_debug["sources"] = {}
     _online_debug["stats"] = {}
     urls = _online_sources()
-    async with httpx.AsyncClient(timeout=20, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0"}) as client:
+    browser_headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "fa,en;q=0.8",
+    }
+    async with httpx.AsyncClient(timeout=20, follow_redirects=True, headers=browser_headers) as client:
         results = await asyncio.gather(*(_fetch_online_source(client, u) for u in urls), return_exceptions=True)
 
     items, seen_ids, seen_text, errors = [], set(), set(), []
@@ -1960,18 +1962,6 @@ async def send_online(msg, lang: str):
         traceback.print_exc()
         await report_admin(f"🛠 خطای جلسات آنلاین:\n{type(e).__name__}: {e}")
         await msg.answer(T(lang, "online_fail"), reply_markup=jft_markup(lang))
-
-@dp.callback_query(F.data == "menu_online")
-async def online_handler(callback: CallbackQuery):
-    lang = cb_lang(callback)
-    await callback.answer()
-    await send_online(callback.message, lang)
-
-@dp.message(Command("online"))
-async def online_cmd_handler(message: Message):
-    if not message.from_user:
-        return
-    await send_online(message, chat_lang(message))
 
 @dp.message(Command("testonline"))
 async def test_online_handler(message: Message):
@@ -3473,7 +3463,7 @@ async def admin_help_handler(message: Message):
         "/reply USER_ID متن — پاسخ به یک کاربر\n"
         "/broadcast متن — پیام همگانی به کاربران و گروه‌ها (قبل از ارسال پیش‌نمایش و تأیید دارد)\n"
         "/errors — آخرین خطاهای ثبت‌شده\n"
-        "/testai /testjft /testonline /testlocal /testsmtp — آزمایش بخش‌ها"
+        "/testai /testjft /testlocal /testsmtp — آزمایش بخش‌ها"
     )
 
 @dp.message(Command("testsmtp"))
